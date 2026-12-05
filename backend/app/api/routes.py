@@ -120,6 +120,7 @@ def run_payload(db: Session, run: AgentRun, include_basket: bool = True) -> dict
         if order:
             payload["order"] = {
                 "id": order.id,
+                "basket_id": order.basket_id,
                 "status": order.status,
                 "approval_status": order.approval_status,
                 "approval_reasons": order.approval_reasons or [],
