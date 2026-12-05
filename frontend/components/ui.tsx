@@ -65,8 +65,8 @@ export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?
   );
 }
 
-export function statusTone(status: string): keyof typeof badgeTones {
-  const s = status.toLowerCase();
+export function statusTone(status: string | null | undefined): keyof typeof badgeTones {
+  const s = (status || "unknown").toLowerCase();
   if (["completed", "allowed", "approved", "confirmed", "succeeded", "allow", "delivered", "refund_confirmed"].includes(s)) return "green";
   if (["awaiting_approval", "processing", "pending", "warning", "flag", "refund_processing", "dispute_prepared", "approved_pending_transfer"].includes(s)) return "amber";
   if (["failed", "blocked", "cancelled", "rejected", "unknown", "block", "declined", "error"].includes(s)) return "red";
@@ -107,8 +107,9 @@ const statusLabels: Record<string, string> = {
   missing: "არასრული",
 };
 
-export function StatusBadge({ status }: { status: string }) {
-  return <Badge tone={statusTone(status)}>{statusLabels[status] || status}</Badge>;
+export function StatusBadge({ status }: { status?: string | null }) {
+  const key = (status || "unknown").toLowerCase();
+  return <Badge tone={statusTone(key)}>{statusLabels[key] || key}</Badge>;
 }
 
 export function Progress({ value, tone = "brand" }: { value: number; tone?: "brand" | "amber" | "rose" | "emerald" }) {
