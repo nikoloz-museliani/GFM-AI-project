@@ -82,7 +82,7 @@ export function ApprovalBox({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-amber-700" />
-          <h3 className="text-sm font-semibold text-slate-900">ადამიანის კონტროლი</h3>
+          <h3 className="text-sm font-semibold text-slate-900">შეკვეთის დამტკიცება</h3>
           <StatusBadge status={localOrder.status} />
         </div>
         <span className="text-sm font-semibold tabular-nums text-slate-900">{money(localOrder.total)}</span>
@@ -105,24 +105,24 @@ export function ApprovalBox({
         </p>
       ) : null}
 
-      {!canApprove ? (
+      {!canApprove && awaiting ? (
         <Alert tone="info" title="დამტკიცების უფლება არ არის">
-          მიმდინარე მომხმარებელს დამტკიცების უფლება არ აქვს. შეცვალეთ მომხმარებელი ზედა მენიუდან (მფლობელი ან უფროსი).
+          დამტკიცება შეუძლია მხოლოდ უფლებამოსილ ოჯახის წევრს.
         </Alert>
       ) : null}
 
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <input
+      <div className="mt-3 flex flex-col gap-2">
+        {awaiting ? <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="კომენტარი (არასავალდებულო)"
-          className="input flex-1"
+          className="input w-full"
           maxLength={200}
-        />
+        /> : null}
         {awaiting ? (
           <>
             <button type="button" disabled={!canApprove || busy !== null} onClick={() => act("approve")} className="btn-success">
-              <Check className="h-4 w-4" /> {busy === "approve" ? "მუშავდება…" : "დამტკიცება და გადახდა"}
+              <Check className="h-4 w-4" /> {busy === "approve" ? "მუშავდება…" : "დადასტურება და გადახდა"}
             </button>
             <button type="button" disabled={!canApprove || busy !== null} onClick={() => act("reject")} className="btn-danger">
               <X className="h-4 w-4" /> {busy === "reject" ? "მუშავდება…" : "უარყოფა"}
