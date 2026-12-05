@@ -286,7 +286,10 @@ def execute_order(
             "message_ka": "შეკვეთა უკვე გადახდილია — განმეორებითი გადახდა დაბლოკილია.",
             "transaction_id": tx.id if tx else None,
         }
-    if order.status == "unknown":
+    if order.status in ("cancelled", "rejected") or order.approval_status == "rejected":
+        return {"ok": False, "error": "order_not_payable", "order_id": order.id,
+                "status": order.status, "message_ka": "უარყოფილი ან გაუქმებული შეკვეთის გადახდა დაუშვებელია."}
+    if order.status in ("unknown", "processing"):
         return {
             "ok": False,
             "requires_verification": True,
