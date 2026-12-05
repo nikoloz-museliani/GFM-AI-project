@@ -323,6 +323,23 @@ def execute_order(
         db.commit()
         return {"ok": False, "error": "missing_actor", "message_ka": "მომხმარებელი ვერ დადგინდა."}
 
+    from ..models import AgentRun
+    from ..security.injection import scan_text
+    origin_run = db.get(AgentRun, order.run_id) if order.run_id else None
+    original_budget = ((origin_run.result or {}).get("intent") or {}).get("budget") if origin_run else None
+    unsafe_request = bool(origin_run and scan_text(origin_run.request_text)["detected"])
+    over_cap = original_budget is not None and max(D(order.total), D(basket.total)) > D(original_budget)
+    if unsafe_request or over_cap:
+        rule = "prompt_injection_user_request" if unsafe_request else "request_budget"
+        order.status = "failed"
+        order.failure_reason = rule
+        audit.log(db, family_id=order.family_id, actor=actor, actor_type=actor_type,
+                  action="payment_blocked_by_request_guard", rule=rule, result="block",
+                  detail={"order_id": order.id})
+        db.commit()
+        return {"ok": False, "blocked_by_firewall": True, "status": "failed",
+                "order_id": order.id, "message_ka": "გადახდა დაბლოკილია: მოთხოვნის უსაფრთხოების ან ბიუჯეტის შეზღუდვა."}
+
     mandate = db.get(PaymentMandate, order.mandate_id) if order.mandate_id else None
 
     # Simulate catalog changes between proposal and payment (demo only).
