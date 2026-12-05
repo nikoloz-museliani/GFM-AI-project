@@ -211,7 +211,7 @@ def _totals(db: Session, items: list[dict[str, Any]]) -> dict[str, Any]:
 def _trim_to_budget(
     db: Session, items: list[dict[str, Any]], budget: Decimal | None
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    if not budget:
+    if budget is None:
         return items, []
     totals = _totals(db, items)
     removed: list[dict[str, Any]] = []
@@ -239,7 +239,7 @@ def optimize(
     if not needs:
         return {"ok": False, "error": "no_items", "explanation_ka": "ვერ იდენტიფიცირე პროდუქტები მოთხოვნაში."}
 
-    budget = D(intent["budget"]) if intent.get("budget") else money(policy.weekly_budget)
+    budget = D(intent["budget"]) if intent.get("budget") is not None else money(policy.weekly_budget)
 
     multi_items, multi_missing = _best_offer_per_need(db, needs, policy, prefs)
     multi_totals = _totals(db, multi_items)
@@ -286,18 +286,17 @@ def optimize(
     chosen_items, removed_optional = _trim_to_budget(db, chosen_items, budget)
     chosen_totals = _totals(db, chosen_items)
 
-    # Baseline: most expensive verified offer per need (the "no optimizer" basket).
+    # Compare identical retained products and quantities, not removed items.
     baseline = Decimal("0")
-    for need in needs:
-        candidates = _candidate_products(db, need, prefs, policy.allowed_categories or [])
-        offers = _offers_for_products(db, [c.id for c in candidates], policy.allowed_categories or [])
-        if offers:
-            baseline += max(o["price"] for o in offers) * max(1, int(need.get("quantity", 1)))
+    for item in chosen_items:
+        offers = _offers_for_products(db, [item["product_id"]], policy.allowed_categories or [])
+        verified_prices = [o["price"] for o in offers if o["merchant_id"] in {m.id for m in verified_merchants}]
+        baseline += max([D(item["unit_price"]), *verified_prices]) * int(item["quantity"])
     baseline += chosen_totals["delivery_total"] or Decimal("0")
     baseline = money(baseline)
     savings = money(max(Decimal("0"), baseline - chosen_totals["total"]))
 
-    over_budget = budget and chosen_totals["total"] > budget
+    over_budget = chosen_totals["total"] > budget
     merchants_compared = len(
         {
             o["merchant_id"]
