@@ -262,11 +262,19 @@ export default function AssistantPage() {
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
+              aria-label="შესყიდვის მოთხოვნა"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  if (!running && message.trim()) void runAgent(message);
+                }
+              }}
               rows={4}
               maxLength={2000}
               className="input resize-none"
               placeholder="მაგ: იყიდე რძე, პური და კვერცხი 30 ლარამდე…"
             />
+            <p className="text-xs text-slate-500">Enter — გაგზავნა · Shift + Enter — ახალი ხაზი</p>
             <div className="flex flex-wrap gap-1.5">
               {EXAMPLES.map((ex) => (
                 <button key={ex} type="button" onClick={() => setMessage(ex)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs text-left text-slate-600 hover:border-brand-300 hover:bg-brand-50">
