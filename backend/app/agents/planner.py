@@ -587,7 +587,7 @@ class Planner:
             {
                 "request": self.run.request_text,
                 "family": {"members": 4, "monthly_budget": float(policy.monthly_budget), "weekly_budget": float(policy.weekly_budget), "autonomous_limit": float(policy.autonomous_limit)},
-                "budget_state": {k: state[k] for k in ("month_remaining", "week_remaining", "month_spent")},
+                "budget_state": jsonable({k: state[k] for k in ("month_remaining", "week_remaining", "month_spent")}),
                 "preferences": prefs.preferred_brands or {},
                 "exclusions": prefs.exclusions or [],
             },
@@ -617,7 +617,7 @@ class Planner:
                     {
                         "role": "tool",
                         "tool_call_id": call.get("id", ""),
-                        "content": json.dumps(result, ensure_ascii=False)[:12000],
+                        "content": json.dumps(jsonable(result), ensure_ascii=False),
                     }
                 )
         return None
