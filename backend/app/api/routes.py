@@ -429,7 +429,11 @@ async def create_run_stream(req: AgentRequest, identity: Identity = Depends(get_
 
     async def generator():
         while True:
-            kind, payload = await asyncio.to_thread(out.get)
+            try:
+                kind, payload = await asyncio.to_thread(out.get, True, 5)
+            except queue.Empty:
+                yield ": heartbeat\n\n"
+                continue
             if kind == "__end__":
                 break
             body = {"type": kind}
