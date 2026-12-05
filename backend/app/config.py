@@ -64,7 +64,8 @@ class Settings(BaseSettings):
     def tbc_configured(self) -> bool:
         return bool(
             self.tbc_enabled
-            and self.tbc_api_base_url
+            and self.environment.lower() != "production"
+            and self.tbc_api_base_url.rstrip("/") == "https://test-api.tbcbank.ge"
             and self.tbc_apikey
             and self.tbc_client_id
             and self.tbc_client_secret
