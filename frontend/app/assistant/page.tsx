@@ -249,15 +249,15 @@ export default function AssistantPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">AI შოპინგ ასისტენტი</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">AI ასისტენტი</h1>
         <p className="mt-1 text-sm text-slate-500">
-          ქართული მოთხოვნა → ისტორია → MCP მაღაზიები → ოპტიმიზაცია → უსაფრთხოების ფარიკაობა → დამტკიცება → გადახდა → გადამოწმება.
+          მითხარით, რა გჭირდებათ და რა თანხის ფარგლებში.
         </p>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-5">
+      <div className="grid items-start gap-5 lg:grid-cols-5">
         <Card className="lg:col-span-2">
-          <CardHeader title="მოთხოვნა" subtitle="დემო ოჯახი: 4 წევრი · 1500 ₾ თვიური · 250 ₾ კვირეული · 100 ₾ ავტონომიური" />
+          <CardHeader title="რა გსურთ შეიძინოთ?" />
           <div className="space-y-3 p-4">
             <textarea
               value={message}
@@ -265,25 +265,26 @@ export default function AssistantPage() {
               rows={4}
               maxLength={2000}
               className="input resize-none"
-              placeholder="მაგ: ოჯახის ყოველკვირეული შესყიდვა 250 ლარამდე…"
+              placeholder="მაგ: იყიდე რძე, პური და კვერცხი 30 ლარამდე…"
             />
             <div className="flex flex-wrap gap-1.5">
               {EXAMPLES.map((ex) => (
-                <button key={ex} type="button" onClick={() => setMessage(ex)} className="rounded-full border border-slate-200 px-2.5 py-1 text-[11px] text-slate-600 hover:border-brand-300 hover:bg-brand-50">
-                  {ex.length > 42 ? ex.slice(0, 42) + "…" : ex}
+                <button key={ex} type="button" onClick={() => setMessage(ex)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs text-left text-slate-600 hover:border-brand-300 hover:bg-brand-50">
+                  {ex}
                 </button>
               ))}
             </div>
             <button type="button" onClick={() => runAgent(message)} disabled={running || !message.trim()} className="btn-primary w-full">
               {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              {running ? "აგენტი მუშაობს…" : "გაშვება"}
+              {running ? "მუშავდება…" : "შესყიდვის დაწყება"}
             </button>
-            <div className="rounded-xl bg-slate-50 p-3 text-[11px] leading-5 text-slate-500">
+            <details className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+              <summary className="cursor-pointer font-medium">ტექნიკური დეტალები</summary>
               <p><strong>დაგეგმვა:</strong> {bootstrap?.llm.configured ? `LLM (${bootstrap.llm.model})` : "დეტერმინისტული fallback"}</p>
               <p><strong>MCP ტრანსპორტი:</strong> {transport || "—"}</p>
               <p><strong>უსაფრთხოება:</strong> კოდში დამოუკიდებელი ფარიკაობა — აგენტი ვერ ცვლის ბიუჯეტს ან ლიმიტებს.</p>
-              <p><strong>ფასები:</strong> დემო კატალოგი; რეალური ფასები არ არის დადასტურებული.</p>
-            </div>
+              <p><strong>ფასები:</strong> დემო კატალოგი.</p>
+            </details>
             {error ? (
               <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
@@ -294,7 +295,7 @@ export default function AssistantPage() {
 
         <Card className="lg:col-span-3">
           <CardHeader
-            title="აგენტის ნაბიჯები"
+            title="შესყიდვის მიმდინარეობა"
             subtitle={run ? `გაშვება ${run.id} · ${run.planner}` : "ჯერ არ გაშვებულა"}
             right={run ? <StatusBadge status={run.status} /> : <Badge tone="slate">მოლოდინი</Badge>}
           />
@@ -306,7 +307,7 @@ export default function AssistantPage() {
                 ))}
               </ol>
             ) : (
-              <EmptyState title={running ? "აგენტი მუშაობს…" : "მოთხოვნა ჯერ არ გაშვებულა"} hint="დაწერეთ ქართული მოთხოვნა და დააჭირეთ „გაშვებას“. ყველა ნაბიჯი რეალურ დროში გამოჩნდება." />
+              <EmptyState title={running ? "აგენტი მუშაობს…" : "მოთხოვნა ჯერ არ გაშვებულა"} hint="შესყიდვის დაწყების შემდეგ შედეგებს აქ ნახავთ." />
             )}
             {run?.error ? (
               <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
@@ -327,7 +328,7 @@ export default function AssistantPage() {
           <Card className="lg:col-span-2">
             <CardHeader
               title="შემოთავაზებული კალათა"
-              subtitle={`${basket.items.length} პროდუქტი · ${basket.mode} · რეჟიმი`}
+              subtitle={`${basket.items.length} პროდუქტი`}
               right={<Badge tone="blue">{money(basket.total)}</Badge>}
             />
             <div className="space-y-3 p-4">
@@ -346,7 +347,7 @@ export default function AssistantPage() {
                   <p className="font-semibold text-slate-800">{money(basket.delivery_total)}</p>
                 </div>
               </div>
-              <p className="text-xs leading-5 text-slate-600">{basket.explanation_ka}</p>
+              <details className="text-xs leading-5 text-slate-600"><summary className="cursor-pointer font-medium">რატომ ეს კალათა?</summary><p className="mt-2">{basket.explanation_ka}</p></details>
               <p className="text-[10px] text-slate-400">{basket.price_note_ka || "ფასები დემო კატალოგიდან — რეალური მაღაზიის ფასები არ არის დადასტურებული."}</p>
               <div className="flex gap-2">
                 <Link href="/basket" className="btn-secondary text-xs">კალათის გვერდი</Link>
@@ -387,7 +388,7 @@ export default function AssistantPage() {
 
             {firewallChecks.length ? (
               <Card>
-                <CardHeader title="უსაფრთხოების შემოწმებები" subtitle="კოდში შესრულებული, აუდიტირებული" />
+                <CardHeader title="უსაფრთხოების შემოწმებები"  />
                 <div className="max-h-72 overflow-auto p-3">
                   <ul className="space-y-1.5">
                     {firewallChecks.map((c, index) => (
