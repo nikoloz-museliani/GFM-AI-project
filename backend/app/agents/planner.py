@@ -195,6 +195,12 @@ class Planner:
             self.step("understanding", "blocked", self.run.error)
             self._finish(None, None, None)
             return
+        if not intent["needs"]:
+            self.run.status = "blocked"
+            self.run.error = "დააზუსტეთ, რომელი პროდუქტი გსურთ. შეკვეთა არ შექმნილა."
+            self.step("understanding", "blocked", self.run.error)
+            self._finish(None, None, None)
+            return
         self.db.commit()
         need_names = [self._product_name(n["product_id"]) for n in intent["needs"]]
         self.step(
@@ -250,6 +256,12 @@ class Planner:
 
             if llm_plan and llm_plan.get("items"):
                 validated = self._validate_llm_plan(llm_plan, policy)
+                if validated and intent.get("focused_request"):
+                    allowed_ids = {n["product_id"] for n in intent["needs"]}
+                    if not {n["product_id"] for n in validated}.issubset(allowed_ids) or (not intent.get("category_request") and {n["product_id"] for n in validated} != allowed_ids):
+                        validated = []
+                    elif intent.get("category_request"):
+                        validated = [{**n, "essential": False, "quantity": 1, "source": "category_request"} for n in validated]
                 if validated:
                     intent["needs"] = validated
                     intent["one_merchant_only"] = bool(llm_plan.get("one_merchant"))
@@ -313,7 +325,7 @@ class Planner:
         plan = optimize(self.db, family_id=self.family_id, policy=policy, prefs=prefs, intent=intent)
         if not plan.get("ok") or not plan.get("items"):
             self.run.status = "failed"
-            self.run.error = "no_basket"
+            self.run.error = "მოთხოვნის შესაბამისი კალათა ამ ბიუჯეტში ვერ მოიძებნა."
             self.step("optimize", "blocked", plan.get("explanation_ka", "კალათა ვერ აშენდა."))
             self._finish(None, None, None)
             return
