@@ -80,8 +80,8 @@ function StepRow({ step }: { step: RunStep }) {
           <div className="mt-2 overflow-hidden rounded-lg border border-slate-200">
             <table className="min-w-full divide-y divide-slate-100 text-[11px]">
               <tbody className="divide-y divide-slate-100 bg-white">
-                {checks.map((c) => (
-                  <tr key={c.rule}>
+                {checks.map((c, index) => (
+                  <tr key={`${c.rule}-${index}`}>
                     <td className="px-2.5 py-1.5 font-mono text-slate-500">{c.rule}</td>
                     <td className="px-2.5 py-1.5">
                       <Badge tone={c.status === "pass" ? "green" : c.status === "block" ? "red" : c.status === "approval" ? "amber" : "slate"}>
@@ -241,8 +241,8 @@ export default function AssistantPage() {
   }, [steps]);
 
   const result = run?.result || {};
-  const basket: Basket | null = run?.basket || null;
   const order = loadedOrder || run?.order || null;
+  const basket: Basket | null = run?.basket || null;
   const transport = (result.mcp_transport as string) || (steps.find((s) => s.key === "search")?.data?.transport as string) || bootstrap?.mcp_transport;
 
   return (
@@ -365,7 +365,18 @@ export default function AssistantPage() {
                     ]}
                   />
                   <div className="mt-3">
-                    <ApprovalBox order={{ ...order, approval_reasons: order.approval_reasons || [] }} basketId={basket?.id} onDone={() => { void refresh(); }} />
+                    <ApprovalBox order={{ ...order, approval_reasons: order.approval_reasons || [] }} basketId={order.basket_id || basket?.id} onDone={() => { void (async () => {
+                      try {
+                        const updated = await api<Order>(`/orders/${order.id}`);
+                        setRun((prev) => prev ? { ...prev, order: updated } : prev);
+                        if (updated.basket_id && updated.basket_id !== basket?.id) {
+                          const response = await api<{ basket: Basket }>(`/baskets/${updated.basket_id}`);
+                          setRun((prev) => prev ? { ...prev, basket: response.basket } : prev);
+                        }
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : "შეკვეთის განახლება ვერ მოხერხდა");
+                      }
+                    })(); }} />
                   </div>
                 </div>
               </Card>
@@ -376,8 +387,8 @@ export default function AssistantPage() {
                 <CardHeader title="უსაფრთხოების შემოწმებები" subtitle="კოდში შესრულებული, აუდიტირებული" />
                 <div className="max-h-72 overflow-auto p-3">
                   <ul className="space-y-1.5">
-                    {firewallChecks.map((c) => (
-                      <li key={c.rule} className="flex items-start gap-2 text-[11px]">
+                    {firewallChecks.map((c, index) => (
+                      <li key={`${c.rule}-${index}`} className="flex items-start gap-2 text-[11px]">
                         <span className={clsx("mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full", c.status === "pass" ? "bg-emerald-500" : c.status === "block" ? "bg-rose-500" : c.status === "approval" ? "bg-amber-500" : "bg-slate-300")} />
                         <div>
                           <span className="font-mono text-slate-500">{c.rule}</span>
