@@ -1,0 +1,18 @@
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Local databases and user uploads
+backend/*.db
+backend/*.db-shm
+backend/*.db-wal
+backend/uploads/
+
+# Build output and installed dependencies
+frontend/.next/
+frontend/node_modules/
+frontend/out/
+__pycache__/
+*.py[cod]
+.pytest_cache/
