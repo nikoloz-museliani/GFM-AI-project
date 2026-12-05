@@ -16,3 +16,7 @@ frontend/out/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# Local Python virtual environments
+.venv/
+venv/
