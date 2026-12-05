@@ -24,6 +24,7 @@ import { api, dateKa, getUserId, money } from "@/lib/api";
 import type { AgentRun, Basket, Order, RunStep } from "@/lib/types";
 import { useApp } from "@/components/AppProvider";
 import { ApprovalBox } from "@/components/ApprovalBox";
+import { FinancialRecovery } from "@/components/FinancialRecovery";
 import { Badge, Card, CardHeader, EmptyState, KeyValue, StatusBadge } from "@/components/ui";
 
 const EXAMPLES = [
@@ -316,6 +317,8 @@ export default function AssistantPage() {
           </div>
         </Card>
       </div>
+
+      <FinancialRecovery key={basket?.id || "manual"} initialCost={basket ? Number(basket.total) : 120} />
 
       {loadingOrder ? <p className="text-xs text-slate-500">შეკვეთა იტვირთება…</p> : null}
 
