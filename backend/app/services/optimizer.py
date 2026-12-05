@@ -79,7 +79,7 @@ def _candidate_products(
     if product.category not in allowed_categories:
         return []
     candidates = [product]
-    if need.get("source") in ("request", "category_request"):
+    if need.get("source") in ("request", "category_request", "llm"):
         return candidates
     preferred = (prefs.preferred_brands or {}).get(product.category, []) if prefs else []
     if preferred and product.brand not in preferred:
@@ -108,10 +108,12 @@ def _best_offer_per_need(
     for need in needs:
         candidates = _candidate_products(db, need, prefs, allowed)
         offers = _offers_for_products(
-            db, [c.id for c in candidates], allowed, [m for m in (policy.trust_merchant_ids or []) if False]
+            db, [c.id for c in candidates], allowed
         )
         if merchant_id:
             offers = [o for o in offers if o["merchant_id"] == merchant_id]
+        quantity = max(1, min(MAX_QTY_PER_LINE, int(need.get("quantity", 1))))
+        offers = [o for o in offers if o["stock"] >= quantity]
         if not offers:
             missing.append(need["product_id"])
             continue
@@ -123,7 +125,6 @@ def _best_offer_per_need(
             pref_offers = [o for o in offers if o["brand"] in preferred_brands]
             if pref_offers and pref_offers[0]["price"] <= chosen["price"] * Decimal("1.15"):
                 chosen = pref_offers[0]
-        quantity = max(1, min(MAX_QTY_PER_LINE, int(need.get("quantity", 1))))
         line_total = money(chosen["price"] * quantity)
         reason = need.get("reason_ka", "")
         if chosen["brand"] in preferred_brands:
@@ -269,8 +270,6 @@ def optimize(
     mode = "multi_merchant"
     chosen_items = multi_items
     chosen_totals = multi_totals
-    if not intent.get("force_multi_merchant") and single_best and len({i["category"] for i in needs}) == 1:
-        pass
     if not intent.get("force_multi_merchant") and single_best:
         if single_best["total"] <= multi_totals["total"] * Decimal("1.03"):
             mode = "single_merchant"
