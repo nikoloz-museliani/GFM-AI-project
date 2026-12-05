@@ -184,7 +184,7 @@ class Planner:
             )
             intent["budget"] = limit
             self.notes.append(budget_cap_note)
-        if not intent["budget"]:
+        if intent["budget"] is None:
             available = state["month_remaining"] if intent["period"] == "month" else state["week_remaining"]
             intent["budget"] = max(0.0, min(limit, float(available)))
         intent["budget"] = max(0.0, min(float(intent["budget"]), float(state["week_remaining"]), float(state["month_remaining"])))
@@ -311,7 +311,7 @@ class Planner:
 
         self.step("optimize", "running", "ვაოპტიმიზებ კალათას…")
         plan = optimize(self.db, family_id=self.family_id, policy=policy, prefs=prefs, intent=intent)
-        if not plan.get("ok"):
+        if not plan.get("ok") or not plan.get("items"):
             self.run.status = "failed"
             self.run.error = "no_basket"
             self.step("optimize", "blocked", plan.get("explanation_ka", "კალათა ვერ აშენდა."))
