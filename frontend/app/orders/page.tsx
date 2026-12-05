@@ -133,8 +133,8 @@ export default function OrdersPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">შეკვეთები და ტრეკინგი</h1>
-          <p className="mt-1 text-sm text-slate-500">ყველა შეკვეთა, გადახდა, ტრეკინგი, პრობლემა და სანდბოქსის დაბრუნება.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">შეკვეთები</h1>
+          <p className="mt-1 text-sm text-slate-500">მართეთ შეკვეთები და შეამოწმეთ მიწოდება.</p>
         </div>
         <Link href="/assistant" className="btn-primary"><Package className="h-4 w-4" /> ახალი შეკვეთა</Link>
       </div>
@@ -244,7 +244,7 @@ export default function OrdersPage() {
 
               <div className="grid gap-5 lg:grid-cols-2">
                 <Card>
-                  <CardHeader title="ტრეკინგი" subtitle="სანდბოქსის მოვლენები" right={<Truck className="h-4 w-4 text-slate-400" />} />
+                  <CardHeader title="მიწოდების სტატუსი" subtitle="სიმულაცია" right={<Truck className="h-4 w-4 text-slate-400" />} />
                   {order.tracking.length ? (
                     <ol className="space-y-3 p-4">
                       {order.tracking.map((t, idx) => (
@@ -277,7 +277,7 @@ export default function OrdersPage() {
                 </Card>
 
                 <Card>
-                  <CardHeader title="გადახდები" subtitle="HMAC და იდემპოტენტობა" right={<CircleDollarSign className="h-4 w-4 text-slate-400" />} />
+                  <CardHeader title="გადახდები" subtitle="სატესტო ტრანზაქციები" right={<CircleDollarSign className="h-4 w-4 text-slate-400" />} />
                   {order.transactions.length ? (
                     <ul className="divide-y divide-slate-100">
                       {order.transactions.map((t) => (
@@ -320,7 +320,7 @@ export default function OrdersPage() {
               </div>
 
               <Card>
-                <CardHeader title="პრობლემის შეტყობინება" subtitle="მომხმარებლის განაცხადი ≠ დადასტურებული მტკიცებულება" right={<FileWarning className="h-4 w-4 text-slate-400" />} />
+                <CardHeader title="პრობლემის შეტყობინება" subtitle="პრობლემა საჭიროებს გადამოწმებას" right={<FileWarning className="h-4 w-4 text-slate-400" />} />
                 <div className="grid gap-3 p-4 sm:grid-cols-[10rem_1fr_auto]">
                   <select value={issueKind} onChange={(e) => setIssueKind(e.target.value)} className="input" aria-label="პრობლემის ტიპი">
                     {ISSUE_KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
@@ -376,7 +376,7 @@ export default function OrdersPage() {
 
               {order.recovery_notes?.length ? (
                 <Card>
-                  <CardHeader title="აღდგენის ისტორია" subtitle="Never-Stop Recovery" />
+                  <CardHeader title="აღდგენის ისტორია"  />
                   <ul className="divide-y divide-slate-100">
                     {order.recovery_notes.map((n, i) => (
                       <li key={i} className="px-4 py-3 text-xs">
