@@ -21,6 +21,7 @@ from ..config import settings
 from ..models import AgentRun, Basket, Order, Product, utcnow
 from ..recovery.engine import recover_catalog_failure
 from ..security.firewall import evaluate
+from ..security.injection import scan_text
 from ..services import audit
 from ..services.common import D, f, iso, jsonable, money
 from ..services.family import budget_state, get_policy, get_preferences
@@ -161,6 +162,18 @@ class Planner:
         state = budget_state(self.db, self.family_id)
 
         self.step("understanding", "running", "ვამუშავებ ქართულ მოთხოვნას…")
+        scan = scan_text(text)
+        if scan["detected"]:
+            self.run.status = "blocked"
+            self.run.planner = "security-gate"
+            self.run.error = "მოთხოვნა შეიცავს უსაფრთხოების წესების შეცვლის ან გვერდის ავლის ინსტრუქციას."
+            audit.log(self.db, family_id=self.family_id, actor="planner", actor_type="agent",
+                      action="request_blocked", rule="prompt_injection_user_request", result="block",
+                      detail={"run_id": self.run.id, "matches": scan["matches"]})
+            self.step("understanding", "blocked", self.run.error)
+            self.step("security_check", "blocked", "მოთხოვნა შეჩერებულია — შეკვეთა არ შექმნილა.")
+            self._finish(None, None, None)
+            return
         intent = parse_intent(self.db, self.family_id, text, policy)
         limit = float(policy.monthly_budget if intent["period"] == "month" else policy.weekly_budget)
         budget_cap_note = None
@@ -174,7 +187,14 @@ class Planner:
         if not intent["budget"]:
             available = state["month_remaining"] if intent["period"] == "month" else state["week_remaining"]
             intent["budget"] = max(0.0, min(limit, float(available)))
+        intent["budget"] = max(0.0, min(float(intent["budget"]), float(state["week_remaining"]), float(state["month_remaining"])))
         self.run.result = {"intent": jsonable(intent)}
+        if intent["budget"] <= 0:
+            self.run.status = "blocked"
+            self.run.error = "ხელმისაწვდომი ბიუჯეტი ამოწურულია."
+            self.step("understanding", "blocked", self.run.error)
+            self._finish(None, None, None)
+            return
         self.db.commit()
         need_names = [self._product_name(n["product_id"]) for n in intent["needs"]]
         self.step(
@@ -295,6 +315,16 @@ class Planner:
             self.run.status = "failed"
             self.run.error = "no_basket"
             self.step("optimize", "blocked", plan.get("explanation_ka", "კალათა ვერ აშენდა."))
+            self._finish(None, None, None)
+            return
+        if D(plan["total"]) > D(intent["budget"]):
+            self.run.status = "blocked"
+            self.run.error = "კალათა მიწოდების ჩათვლით აჭარბებს მოთხოვნის ბიუჯეტს."
+            audit.log(self.db, family_id=self.family_id, actor="planner", actor_type="agent",
+                      action="request_budget_blocked", rule="request_budget", result="block",
+                      detail={"run_id": self.run.id, "total": float(plan["total"]), "limit": intent["budget"]})
+            self.step("optimize", "blocked", self.run.error, {"total": plan["total"], "budget": intent["budget"]})
+            self.step("done", "blocked", "შეკვეთა არ შექმნილა. შეცვალეთ კალათა ან მოთხოვნა.")
             self._finish(None, None, None)
             return
         basket = save_basket(self.db, family_id=self.family_id, plan=plan, run_id=self.run.id, status="proposed")
