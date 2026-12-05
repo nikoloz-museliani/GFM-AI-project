@@ -72,7 +72,7 @@ def parse_budget(text: str) -> float | None:
         value = float(raw)
     except ValueError:
         return None
-    if 1 <= value <= 100000:
+    if 0 <= value <= 100000:
         return round(value, 2)
     return None
 
@@ -93,7 +93,7 @@ def parse_intent(db: Session, family_id: str, text: str, policy: FamilyPolicy) -
     budget = parse_budget(text)
     monthly = any(token in lowered for token in ("თვის", "თვიურ", "თვეში"))
     weekly = any(token in lowered for token in ("კვირ", "კვირის", "კვირეულ"))
-    if not budget:
+    if budget is None:
         if monthly:
             budget = float(policy.monthly_budget)
         elif weekly:
