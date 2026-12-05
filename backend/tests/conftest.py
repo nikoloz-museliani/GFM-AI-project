@@ -16,6 +16,10 @@ os.environ["MCP_TRANSPORT"] = "local"
 os.environ["MOCK_WEBHOOK_SECRET"] = "test-webhook-secret"
 os.environ["EXECUTOR_TOKEN"] = "test-executor-token"
 os.environ["DEMO_MODE"] = "true"
+# Isolate automated tests from local Gemini credentials.
+os.environ["LLM_API_KEY"] = ""
+os.environ["LLM_MODEL"] = ""
+os.environ["LLM_BASE_URL"] = ""
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
