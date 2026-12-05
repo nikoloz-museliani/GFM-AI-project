@@ -79,6 +79,8 @@ def _candidate_products(
     if product.category not in allowed_categories:
         return []
     candidates = [product]
+    if need.get("source") in ("request", "category_request"):
+        return candidates
     preferred = (prefs.preferred_brands or {}).get(product.category, []) if prefs else []
     if preferred and product.brand not in preferred:
         rows = db.scalars(
