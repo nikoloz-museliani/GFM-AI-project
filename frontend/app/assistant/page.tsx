@@ -210,10 +210,14 @@ export default function AssistantPage() {
               return [...prev, payload.step];
             });
           } else if (payload.type === "result") {
-            setRun(payload.run);
+            const resultRun = payload.run?.run ?? payload.run;
+            if (!resultRun || typeof resultRun.status !== "string" || typeof resultRun.id !== "string") {
+              throw new Error("აგენტის პასუხის ფორმატი არასწორია");
+            }
+            setRun(resultRun);
             finished = true;
             await refresh();
-            notify({ kind: payload.run.status === "completed" ? "success" : "info", text: "აგენტის გაშვება დასრულდა." });
+            notify({ kind: resultRun.status === "completed" ? "success" : "info", text: "აგენტის გაშვება დასრულდა." });
           } else if (payload.type === "error") {
             throw new Error(payload.error?.message || "აგენტის შეცდომა");
           }
