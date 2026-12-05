@@ -224,13 +224,11 @@ export default function AssistantPage() {
         }
       }
       if (!finished) {
-        // fallback: fetch latest run in case the stream ended without a result
-        const runs = await api<AgentRun[]>("/agent/runs?limit=1");
-        if (runs[0]) setRun(runs[0]);
+        throw new Error("კავშირი დასრულდა საბოლოო პასუხის გარეშე. ახალი შესყიდვის გაშვებამდე შეამოწმეთ შეკვეთები.");
       }
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
-        setError(err instanceof Error ? err.message : "აგენტი ვერ გაეშვა.");
+        setError(err instanceof TypeError ? "კავშირი გაწყდა. აგენტი შესაძლოა კვლავ მუშაობდეს — ხელახლა გაშვებამდე შეამოწმეთ შეკვეთები." : err instanceof Error ? err.message : "აგენტი ვერ გაეშვა.");
       }
     } finally {
       setRunning(false);
