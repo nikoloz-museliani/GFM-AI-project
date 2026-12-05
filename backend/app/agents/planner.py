@@ -573,6 +573,7 @@ class Planner:
             for spec in TOOL_SPECS
             if spec["name"] not in ("create_order", "cancel_order", "request_refund")
         ] + [SUBMIT_PLAN_TOOL]
+        allowed_tools = {tool["function"]["name"] for tool in tools}
         system = (
             "You are FAMILY AI's Georgian family shopping planner. Market: Georgia, currency GEL. "
             "Use tools to inspect verified merchants and the family's history. Never invent prices, products or limits. "
@@ -607,6 +608,8 @@ class Planner:
                     args = json.loads(fn.get("arguments") or "{}")
                 except json.JSONDecodeError:
                     args = {}
+                if name not in allowed_tools or not isinstance(args, dict):
+                    raise LLMError("Invalid or unauthorized planner tool call")
                 if name == "submit_plan":
                     return args
                 result = mcp.call(name, args)
