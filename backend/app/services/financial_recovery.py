@@ -13,7 +13,8 @@ def recovery_options(cost: Decimal, cash: Decimal, budget: dict[str, Any]) -> di
     policy_gap = max(D(0), cost - policy_available)
     options = []
     if cost > available:
-        options.append({"id": "optimize", "title_ka": "კალათის ოპტიმიზაცია", "amount": available,
+        if available > 0:
+            options.append({"id": "optimize", "title_ka": "კალათის ოპტიმიზაცია", "amount": available,
                         "detail_ka": "მოძებნეთ აუცილებელი პროდუქტების იაფი ალტერნატივები ამ ზღვარში. ახალი კალათა კვლავ მოწმდება."})
         if cash_gap > 0 and policy_gap == 0:
             options.append({"id": "family", "title_ka": "ოჯახის წევრის დახმარება", "amount": cash_gap,
