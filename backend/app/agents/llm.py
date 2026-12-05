@@ -43,8 +43,11 @@ def chat_completion(messages: list[dict[str, Any]], tools: list[dict[str, Any]] 
     except httpx.HTTPError as exc:
         raise LLMError(f"LLM request failed: {exc}") from exc
     if response.status_code >= 400:
-        raise LLMError(f"LLM HTTP {response.status_code}: {response.text[:300]}")
-    data = response.json()
+        raise LLMError(f"LLM HTTP {response.status_code}; check model access, API key and quota")
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise LLMError("LLM returned invalid JSON") from exc
     if not data.get("choices"):
         raise LLMError("LLM response has no choices")
     return data
