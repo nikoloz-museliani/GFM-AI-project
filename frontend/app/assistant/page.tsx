@@ -29,7 +29,7 @@ import { Badge, Card, CardHeader, EmptyState, KeyValue, StatusBadge } from "@/co
 
 const EXAMPLES = [
   "ოჯახის ყოველკვირეული შესყიდვა — ბიუჯეტი 250 ლარი, იპოვე საუკეთესო ფასები",
-  "მთვის პროდუქტები 1500 ლარის ბიუჯეტში, ალკოჰოლის გარეშე",
+  "თვის პროდუქტები 1500 ლარის ბიუჯეტში, ალკოჰოლის გარეშე",
   "პარაცეტამოლი და ვიტამინები — აფთიაქი",
 ];
 
@@ -72,7 +72,7 @@ function StepRow({ step }: { step: RunStep }) {
         </div>
         <p className="mt-1 text-xs leading-5 text-slate-600">{step.detail_ka}</p>
         {checks.length ? (
-          <button type="button" onClick={() => setOpen(!open)} className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-brand-600 hover:underline">
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-brand-600 hover:underline">
             <ChevronDown className={clsx("h-3 w-3 transition-transform", open && "rotate-180")} />
             {open ? "შემოწმებების დამალვა" : `${checks.length} შემოწმების ნახვა`}
           </button>
@@ -169,7 +169,7 @@ export default function AssistantPage() {
   }, []);
 
   async function runAgent(text: string) {
-    if (!text.trim() || running) return;
+    if (!text.trim() || running || abortRef.current) return;
     setRunning(true);
     setError(null);
     setSteps([]);
@@ -232,6 +232,7 @@ export default function AssistantPage() {
         setError(err instanceof TypeError ? "კავშირი გაწყდა. აგენტი შესაძლოა კვლავ მუშაობდეს — ხელახლა გაშვებამდე შეამოწმეთ შეკვეთები." : err instanceof Error ? err.message : "აგენტი ვერ გაეშვა.");
       }
     } finally {
+      abortRef.current = null;
       setRunning(false);
     }
   }
