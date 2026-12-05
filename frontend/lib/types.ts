@@ -142,6 +142,7 @@ export type AgentRun = {
   basket?: Basket;
   order?: {
     id: string;
+    basket_id: string | null;
     status: string;
     approval_status: string;
     approval_reasons: string[];
