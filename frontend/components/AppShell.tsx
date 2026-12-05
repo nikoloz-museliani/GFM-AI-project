@@ -18,7 +18,7 @@ import { useApp } from "@/components/AppProvider";
 import { ToastBanner } from "@/components/ui";
 
 const NAV = [
-  { href: "/", label: "დაფა", icon: LayoutDashboard },
+  { href: "/", label: "მთავარი", icon: LayoutDashboard },
   { href: "/assistant", label: "AI ასისტენტი", icon: Sparkles },
   { href: "/basket", label: "კალათა", icon: ShoppingBasket },
   { href: "/orders", label: "შეკვეთები", icon: Package },
@@ -40,7 +40,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
             <span>
               <span className="block text-sm font-bold tracking-tight text-slate-900">FAMILY AI</span>
-              <span className="block text-[10px] text-slate-500">ოჯახის ავტონომიური შოპინგი · დემო</span>
+              <span className="block text-[10px] text-slate-500">ოჯახის ჭკვიანი ასისტენტი</span>
             </span>
           </Link>
 
@@ -49,7 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="hidden rounded-lg bg-slate-50 px-3 py-1.5 text-right sm:block">
                 <p className="text-[10px] text-slate-500">{bootstrap.family.name}</p>
                 <p className="text-xs font-semibold text-slate-800">
-                  კვირა: {money(bootstrap.budget.week_remaining)} დარჩა
+                  კვირის ნაშთი: {money(bootstrap.budget.week_remaining)}
                 </p>
               </div>
             ) : null}
@@ -79,7 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={clsx(
-                  "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                  "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                   active ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
@@ -113,7 +113,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       <footer className="mx-auto max-w-7xl px-4 pb-6 pt-2 text-[11px] leading-5 text-slate-400 sm:px-6">
-        FAMILY AI · ჰაკათონის MVP · ყველა ფასი და მაღაზიის მონაცემი დემოა, გადახდა სანდბოქსში ხდება. რეალური ბარათის მონაცემი არ გამოიყენება.
+        დემო რეჟიმი — ფასები და გადახდები სიმულირებულია. რეალური თანხა არ იხარჯება.
       </footer>
 
       {toast ? <ToastBanner kind={toast.kind} text={toast.text} onClose={clearToast} /> : null}
