@@ -124,7 +124,7 @@ export default function FamilyPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">ოჯახის მეხსიერება და ბიუჯეტი</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">ოჯახი და ბიუჯეტი</h1>
         <p className="mt-1 text-sm text-slate-500">
           ბიუჯეტი, წესები, წევრები და ისტორიიდან შეფასებული ჩვევები. პოლიტიკის შეცვლა მხოლოდ ადამიან მფლობელს შეუძლია — აგენტს ამის კოდ-გზა არ აქვს.
         </p>
@@ -141,7 +141,7 @@ export default function FamilyPage() {
         <Card className="lg:col-span-2">
           <CardHeader
             title="ბიუჯეტის პარამეტრები"
-            subtitle={isOwner ? "მფლობელს შეუძლია შეცვალოს ლიმიტები — ყოველი ცვლილება აუდიტდება" : "მხოლოდ მფლობელს შეუძლია ცვლილება"}
+            subtitle={isOwner ? "შეცვალეთ ოჯახის ბიუჯეტი და ლიმიტები" : "მხოლოდ მფლობელს შეუძლია ცვლილება"}
             right={<Wallet className="h-5 w-5 text-slate-400" />}
           />
           <div className="grid gap-4 p-5 sm:grid-cols-3">
@@ -221,7 +221,7 @@ export default function FamilyPage() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
-          <CardHeader title="მალე ამოიწურება" subtitle="ისტორიიდან შეფასებული ინტერვალები — არა რეალური მარაგი" right={<CalendarClock className="h-5 w-5 text-slate-400" />} />
+          <CardHeader title="მალე ამოიწურება" subtitle="სავარაუდო მარაგი, შესყიდვების მიხედვით" right={<CalendarClock className="h-5 w-5 text-slate-400" />} />
           <div className="max-h-96 overflow-auto">
             <table className="min-w-full divide-y divide-slate-100 text-xs">
               <thead className="sticky top-0 bg-slate-50">
