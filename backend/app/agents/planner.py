@@ -375,6 +375,13 @@ class Planner:
             explanation=plan["explanation_ka"],
             mode="pre",
         )
+        if firewall["allowed"] and self.run.planner == "llm" and not intent.get("explicit_item_count") and intent.get("focused_request") and not intent.get("category_request"):
+            firewall["requires_approval"] = True
+            reason = "AI-ის მიერ თავისუფლად შერჩეული პროდუქტები საჭიროებს თქვენს დასტურს."
+            check = {"rule": "ai_selection_approval", "status": "approval", "message_ka": reason}
+            firewall["checks"].append(check)
+            firewall["approvals"].append(check)
+            firewall["approval_reasons_ka"].append(reason)
         self.step(
             "security_check",
             "blocked" if not firewall["allowed"] else ("warning" if (firewall["requires_approval"] or firewall["flags"]) else "done"),
@@ -404,10 +411,7 @@ class Planner:
             self._finish(basket, None, firewall)
             return
 
-        requires_approval = firewall["requires_approval"] or self.run.planner == "llm" and not intent.get("explicit_item_count") and not intent.get("category_request") and intent.get("focused_request")
-        if requires_approval and not firewall["requires_approval"]:
-            firewall["requires_approval"] = True
-            firewall["approval_reasons_ka"].append("AI-ის მიერ თავისუფლად შერჩეული პროდუქტები საჭიროებს თქვენს დასტურს.")
+        requires_approval = firewall["requires_approval"]
         order = build_order(
             self.db,
             family_id=self.family_id,
