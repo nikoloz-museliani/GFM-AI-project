@@ -7,6 +7,7 @@ hardcoded.
 from __future__ import annotations
 
 import json
+import time
 from typing import Any
 
 import httpx
@@ -30,18 +31,27 @@ def chat_completion(messages: list[dict[str, Any]], tools: list[dict[str, Any]] 
     if tools:
         payload["tools"] = tools
         payload["tool_choice"] = "auto"
-    try:
-        with httpx.Client(timeout=settings.llm_timeout_seconds) as client:
-            response = client.post(
-                url,
-                headers={
-                    "Authorization": f"Bearer {settings.llm_api_key}",
-                    "Content-Type": "application/json",
-                },
-                json=payload,
-            )
-    except httpx.HTTPError as exc:
-        raise LLMError(f"LLM request failed: {exc}") from exc
+    # Retry only the planning API, never an order or payment.
+    for attempt in range(3):
+        try:
+            with httpx.Client(timeout=settings.llm_timeout_seconds) as client:
+                response = client.post(
+                    url,
+                    headers={
+                        "Authorization": f"Bearer {settings.llm_api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json=payload,
+                )
+        except httpx.TransportError as exc:
+            if attempt == 2:
+                raise LLMError("LLM connection failed after retries") from exc
+            time.sleep(2 ** attempt)
+            continue
+        if response.status_code in (502, 503, 504) and attempt < 2:
+            time.sleep(2 ** attempt)
+            continue
+        break
     if response.status_code >= 400:
         raise LLMError(f"LLM HTTP {response.status_code}; check model access, API key and quota")
     try:
