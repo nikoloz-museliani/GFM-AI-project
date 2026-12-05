@@ -67,14 +67,19 @@ export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?
 
 export function statusTone(status: string | null | undefined): keyof typeof badgeTones {
   const s = (status || "unknown").toLowerCase();
-  if (["completed", "allowed", "approved", "confirmed", "succeeded", "allow", "delivered", "refund_confirmed"].includes(s)) return "green";
-  if (["awaiting_approval", "processing", "pending", "warning", "flag", "refund_processing", "dispute_prepared", "approved_pending_transfer"].includes(s)) return "amber";
+  if (["done", "pass", "completed", "allowed", "approved", "confirmed", "succeeded", "allow", "delivered", "refund_confirmed"].includes(s)) return "green";
+  if (["waiting", "awaiting_approval", "processing", "pending", "warning", "flag", "refund_processing", "dispute_prepared", "approved_pending_transfer"].includes(s)) return "amber";
   if (["failed", "blocked", "cancelled", "rejected", "unknown", "block", "declined", "error"].includes(s)) return "red";
   if (["unknown"].includes(s)) return "violet";
   return "slate";
 }
 
 const statusLabels: Record<string, string> = {
+  blocked: "დაბლოკილი",
+  warning: "გაფრთხილება",
+  error: "შეცდომა",
+  pass: "გავლილი",
+  allowed: "დაშვებული",
   draft: "მონახაზი",
   awaiting_approval: "ელოდება დამტკიცებას",
   approved: "დამტკიცებული",
