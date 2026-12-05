@@ -418,7 +418,7 @@ async def create_run_stream(req: AgentRequest, identity: Identity = Depends(get_
         try:
             planner = Planner(db, family_id=family_id, user_id=user_id, emit=emit)
             run = planner.run_request(req.message)
-            out.put(("result", {"run": run_payload(db, run)}))
+            out.put(("result", run_payload(db, run)))
         except Exception as exc:  # visible failure, no fake success
             out.put(("error", {"message": f"{type(exc).__name__}: {exc}"}))
         finally:
