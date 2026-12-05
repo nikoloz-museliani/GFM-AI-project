@@ -6,4 +6,4 @@ pydantic-settings==2.16.4
 httpx==0.29.0
 pytest==9.2.0
 python-multipart==0.0.34
-psycopg[binary]==3.2.9
+psycopg[binary]==3.2.13
