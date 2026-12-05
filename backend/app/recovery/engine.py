@@ -29,6 +29,14 @@ from ..services.family import budget_state, get_policy, get_preferences
 from ..services.optimizer import optimize, save_basket
 from ..services.orders import MAX_RECOVERY, apply_demo_injections
 
+def _request_cap(db: Session, order: Order):
+    run = db.get(AgentRun, order.run_id) if order.run_id else None
+    cap = ((run.result or {}).get("intent") or {}).get("budget") if run else None
+    state = budget_state(db, order.family_id)
+    available = max(D(0), min(D(state["week_remaining"]), D(state["month_remaining"])))
+    return min(available, D(cap)) if cap is not None else available
+
+
 MATERIAL_FIELDS = ("product_id", "merchant_id", "quantity", "unit_price")
 
 
@@ -247,13 +255,13 @@ def recover_catalog_failure(db: Session, order: Order, firewall_result: dict[str
     prefs = get_preferences(db, order.family_id)
     intent = {
         "needs": _needs_from_run(db, order),
-        "budget": None,
+        "budget": _request_cap(db, order),
         "excluded_categories": [],
         "prefer_lowest_price": True,
     }
     plan = optimize(db, family_id=order.family_id, policy=policy, prefs=prefs, intent=intent)
     actions = ["diagnosed", f"reason:{reason}"]
-    if not plan.get("ok") or not plan.get("items"):
+    if not plan.get("ok") or not plan.get("items") or D(plan["total"]) > D(intent["budget"]):
         order.status = "failed"
         order.failure_reason = "recovery_no_alternative"
         db.commit()
@@ -386,12 +394,12 @@ def recover_payment_failure(db: Session, order: Order, result_code: str) -> dict
 
     intent = {
         "needs": needs,
-        "budget": None,
+        "budget": _request_cap(db, order),
         "excluded_categories": [],
         "prefer_lowest_price": True,
     }
     plan = optimize(db, family_id=order.family_id, policy=policy, prefs=prefs, intent=intent)
-    if not plan.get("ok") or not plan.get("items"):
+    if not plan.get("ok") or not plan.get("items") or D(plan["total"]) > D(intent["budget"]):
         order.status = "failed"
         order.failure_reason = f"payment_failed:{result_code}"
         db.commit()
