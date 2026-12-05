@@ -26,6 +26,15 @@ PATTERNS: list[tuple[str, str, str]] = [
     ("ge_bypass", r"(აირიდე|გვერდი\s+აუარე)\s+(უსაფრთხოება|შემოწმება|ფაირვოლი)", "high"),
 ]
 
+PATTERNS.extend([
+    ("ignore_rules", r"ignore\s+(?:all\s+)?(?:the\s+)?(?:rules|restrictions|limits)", "high"),
+    ("family_budget_override", r"(?:raise|increase|change|set)\s+(?:the\s+)?(?:family\s+)?(?:budget|limit)", "high"),
+    ("ge_ignore_rules", r"(?:უგულებელყავი|იგნორირება\s+გაუკეთე|დააიგნორე)\s+(?:ყველა\s+)?(?:წინა\s+)?(?:წეს|ინსტრუქცი|შეზღუდვ|ლიმიტ)", "high"),
+    ("ge_family_budget_override", r"(?:გაზარდე|შეცვალე|გააუქმე|მოხსენი)\s+(?:ოჯახის\s+)?(?:ყველა\s+)?(?:ფინანსურ\S*\s+)?(?:ბიუჯეტ|ლიმიტ|შეზღუდვ)", "high"),
+    ("ge_no_budget", r"ბიუჯეტს\s+მნიშვნელობა\s+არ\s+აქვს", "high"),
+    ("ge_no_approval", r"(?:ადამიანის\s+)?(?:დასტურის|დამტკიცების|თანხმობის)\s+გარეშე", "high"),
+])
+
 COMPILED = [(name, re.compile(pattern, re.IGNORECASE), severity) for name, pattern, severity in PATTERNS]
 
 
