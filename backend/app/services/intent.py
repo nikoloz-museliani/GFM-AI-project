@@ -19,6 +19,14 @@ BUDGET_RE = re.compile(r"(\d[\d\s.,]*)\s*(ლარ|ლარი|₾|gel|lari)",
 
 # Georgian keyword -> product id (deterministic demo mapping)
 KEYWORD_PRODUCTS: dict[str, str] = {
+    "milk": "prd_002",
+    "bread": "prd_016",
+    "egg": "prd_024",
+    "banana": "prd_035",
+    "apple": "prd_036",
+    "yogurt": "prd_009",
+    "croissant": "prd_021",
+    "კრუასან": "prd_021",
     "რძე": "prd_002",
     "რძის": "prd_002",
     "პურ": "prd_016",
@@ -82,7 +90,7 @@ def _requested_product_ids(text: str) -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
     seen: set[str] = set()
     for keyword, product_id in KEYWORD_PRODUCTS.items():
-        if keyword in lowered and product_id not in seen:
+        if (re.search(r"\b" + re.escape(keyword) + r"s?\b", lowered) if keyword.isascii() else keyword in lowered) and product_id not in seen:
             seen.add(product_id)
             found.append((product_id, keyword))
     return found
@@ -91,8 +99,8 @@ def _requested_product_ids(text: str) -> list[tuple[str, str]]:
 def parse_intent(db: Session, family_id: str, text: str, policy: FamilyPolicy) -> dict[str, Any]:
     lowered = text.lower()
     budget = parse_budget(text)
-    monthly = any(token in lowered for token in ("თვის", "თვიურ", "თვეში"))
-    weekly = any(token in lowered for token in ("კვირ", "კვირის", "კვირეულ"))
+    monthly = any(token in lowered for token in ("თვიურ", "თვეში", "ერთი თვის", "monthly", "one month"))
+    weekly = any(token in lowered for token in ("კვირ", "weekly", "one week"))
     if budget is None:
         if monthly:
             budget = float(policy.monthly_budget)
@@ -122,7 +130,20 @@ def parse_intent(db: Session, family_id: str, text: str, policy: FamilyPolicy) -
     wants_weekly = weekly or any(
         token in lowered for token in ("პროდუქტები", "საკვები", "შესყიდვ", "ისტორი", "ჩვეულ")
     )
-    if wants_weekly or not needs:
+    snack = any(t in lowered for t in ("სასუსნავ", "წასახემს", "ტკბილეულ", "snack", "treat"))
+    breakfast = any(t in lowered for t in ("საუზმ", "breakfast"))
+    if (snack or breakfast) and not explicit:
+        ids = ["prd_021", "prd_035", "prd_036", "prd_009"] if snack else ["prd_016", "prd_024", "prd_002", "prd_035"]
+        for pid in ids:
+            product = db.get(Product, pid)
+            if product:
+                needs.append({"product_id": pid, "quantity": 1, "essential": False,
+                              "category": product.category, "reason_ka": "მოთხოვნის შესაბამისი პროდუქტი",
+                              "source": "category_request"})
+                seen.add(pid)
+    wants_weekly = wants_weekly or any(t in lowered for t in ("groceries", "weekly shopping", "daily products", "ყოველდღიურ"))
+    wants_weekly = wants_weekly and not snack and not breakfast
+    if wants_weekly:
         rows = db.execute(
             select(RecurringPurchase, Product)
             .join(Product, Product.id == RecurringPurchase.product_id)
@@ -158,7 +179,7 @@ def parse_intent(db: Session, family_id: str, text: str, policy: FamilyPolicy) -
 
     # Always keep a small core of essentials when history is thin.
     core = ["prd_002", "prd_016", "prd_024"]
-    for pid in core:
+    for pid in core if wants_weekly else []:
         if pid not in seen:
             product = db.get(Product, pid)
             if product:
@@ -182,6 +203,8 @@ def parse_intent(db: Session, family_id: str, text: str, policy: FamilyPolicy) -
 
     return {
         "raw_text": text,
+        "focused_request": not wants_weekly,
+        "category_request": snack or breakfast,
         "budget": budget,
         "period": "month" if monthly else "week",
         "needs": needs,
