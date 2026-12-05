@@ -181,7 +181,7 @@ export default function SecurityPage() {
         <Card className="lg:col-span-2">
           <CardHeader
             title="აუდიტის ჟურნალი"
-            subtitle="ყოველი allow / block / approval / payment გადაწყვეტილება"
+            subtitle="უსაფრთხოების გადაწყვეტილებების ისტორია"
             right={<Badge tone={chainOk ? "green" : "red"}>{summary.chain.valid ? "ჯაჭვი სწორია" : "ჯაჭვი დარღვეულია"}</Badge>}
           />
           <div className="flex flex-wrap gap-2 border-b border-slate-100 px-4 py-3">
@@ -241,7 +241,7 @@ export default function SecurityPage() {
 
         <div className="space-y-5">
           <Card>
-            <CardHeader title="ფარიკაობის წესები" subtitle="კოდში, არა პრომპტში" right={<ShieldCheck className="h-5 w-5 text-slate-400" />} />
+            <CardHeader title="უსაფრთხოების წესები" right={<ShieldCheck className="h-5 w-5 text-slate-400" />} />
             <ul className="max-h-72 divide-y divide-slate-100 overflow-auto">
               {summary.rules.map((r) => (
                 <li key={r.rule} className="px-4 py-2">
@@ -275,7 +275,7 @@ export default function SecurityPage() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
-          <CardHeader title="Prompt Injection ტესტერი" subtitle="მაღაზიის ტექსტი არასანდო მონაცემია — არასდროს ინსტრუქცია" right={<Bug className="h-5 w-5 text-slate-400" />} />
+          <CardHeader title="Prompt Injection ტესტერი" subtitle="შეამოწმეთ წესების გვერდის ავლის მცდელობა" right={<Bug className="h-5 w-5 text-slate-400" />} />
           <div className="space-y-3 p-4">
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={4000} className="input resize-none font-mono text-xs" />
             <div className="flex flex-wrap gap-1.5">
@@ -315,8 +315,8 @@ export default function SecurityPage() {
             {flags.map((f) => (
               <li key={f.key} className="flex items-start justify-between gap-3 px-4 py-2.5">
                 <div>
-                  <p className="text-xs font-medium text-slate-800">{DEMO_SCENARIOS[f.key]?.[0] || f.key}</p>
-                  <p className="text-[10px] leading-4 text-slate-500">{DEMO_SCENARIOS[f.key]?.[1] || f.description_ka}</p>
+                  <p className="text-sm font-medium text-slate-800">{DEMO_SCENARIOS[f.key]?.[0] || f.key}</p>
+                  <p className="text-xs leading-5 text-slate-600">{DEMO_SCENARIOS[f.key]?.[1] || f.description_ka}</p>
                   <p className="mt-0.5 font-mono text-[9px] text-slate-400">{f.key} → {f.target}</p>
                 </div>
                 <Toggle checked={f.enabled} disabled={busy !== null} onChange={(v) => toggleFlag(f, v)} label={DEMO_SCENARIOS[f.key]?.[0] || f.key} />
