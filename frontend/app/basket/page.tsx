@@ -47,7 +47,7 @@ export default function BasketPage() {
   if (!basket) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">კალათა და ფასების შედარება</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">კალათა</h1>
         <EmptyState title="ჯერ არ არის შექმნილი კალათა" hint="გაუშვით AI ასისტენტი ქართული მოთხოვნით — კალათა ავტომატურად აშენდება." />
         <Link href="/assistant" className="btn-primary"><ShoppingBasket className="h-4 w-4" /> ასისტენტში გადასვლა</Link>
       </div>
@@ -60,7 +60,7 @@ export default function BasketPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">კალათა და ფასების შედარება</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">კალათა</h1>
           <p className="mt-1 text-sm text-slate-500">
             {basket.id} · შექმნილია {dateKa(basket.created_at)} · {basket.items.length} პროდუქტი · რეჟიმი: {basket.mode}
           </p>
@@ -97,7 +97,7 @@ export default function BasketPage() {
       <Card>
         <CardHeader
           title="კალათის შემადგენლობა"
-          subtitle="ფასები ხელახლა გამოითვლება კატალოგიდან; აგენტის მიერ შემოთავაზებული ფასი არ გამოიყენება"
+          subtitle="სატესტო კატალოგის ფასები"
           right={<Badge tone="blue">{money(basket.total)}</Badge>}
         />
         <div className="table-wrap">
@@ -172,7 +172,7 @@ export default function BasketPage() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
-          <CardHeader title="რატომ ეს კალათა" subtitle="ოპტიმიზატორის განმარტება" right={<Info className="h-4 w-4 text-slate-400" />} />
+          <CardHeader title="რატომ ეს კალათა"  right={<Info className="h-4 w-4 text-slate-400" />} />
           <div className="space-y-3 p-4 text-sm leading-6 text-slate-600">
             <p>{basket.explanation_ka || basket.notes_ka || "განმარტება მიუწვდომელია."}</p>
             <div className="rounded-xl bg-slate-50 p-3 text-xs">
@@ -187,7 +187,7 @@ export default function BasketPage() {
         </Card>
 
         <Card>
-          <CardHeader title="შედარების ვიზუალი" subtitle="ვერიფიცირებული უმცირესი ფასი vs კალათის ფასი" right={<BadgeCheck className="h-4 w-4 text-slate-400" />} />
+          <CardHeader title="ფასების შედარება" right={<BadgeCheck className="h-4 w-4 text-slate-400" />} />
           <div className="space-y-3 p-4">
             {basket.items.slice(0, 8).map((item) => {
               const verified = (item.alternatives || []).filter(
