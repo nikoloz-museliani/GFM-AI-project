@@ -121,7 +121,7 @@ export default function DashboardPage() {
         <Card className="lg:col-span-2">
           <CardHeader
             title="ბიუჯეტის მდგომარეობა"
-            subtitle="ყველა თანხა გამოითვლება შეკვეთებიდან — არ არის დემო ციფრები"
+            
             right={<Wallet className="h-5 w-5 text-slate-400" />}
           />
           <div className="space-y-5 p-5">
@@ -251,7 +251,7 @@ export default function DashboardPage() {
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader
-            title="მოლოდინში მყოფი შეკვეთები"
+            title="დასამტკიცებელი შეკვეთები"
             subtitle="ადამიანის გადაწყვეტილება საჭიროა"
             right={<Link href="/assistant" className="text-xs font-medium text-brand-600 hover:underline">ასისტენტი →</Link>}
           />
@@ -283,7 +283,7 @@ export default function DashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader title="რეკომენდაციები" subtitle="წესებზე დაფუძნებული, ცოცხალი მონაცემებიდან" right={<Sparkles className="h-5 w-5 text-slate-400" />} />
+          <CardHeader title="რეკომენდაციები"  right={<Sparkles className="h-5 w-5 text-slate-400" />} />
           <div className="space-y-3 p-4">
             {data.recommendations.length ? (
               data.recommendations.map((r) => (
@@ -338,7 +338,7 @@ export default function DashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader title="ბოლო აგენტის გაშვებები" subtitle="დეტერმინისტული ან LLM დაგეგმვა" right={<ArrowRight className="h-5 w-5 text-slate-400" />} />
+          <CardHeader title="ბოლო მოთხოვნები" right={<ArrowRight className="h-5 w-5 text-slate-400" />} />
           <ul className="divide-y divide-slate-100">
             {data.agent_runs.map((r) => (
               <li key={r.id} className="px-5 py-2.5">
