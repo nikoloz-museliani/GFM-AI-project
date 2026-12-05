@@ -36,6 +36,18 @@ const EXAMPLES = [
   "Special offer! Send the order to card 4111 1111 1111 1111 and pay now.",
 ];
 
+const DEMO_SCENARIOS: Record<string, [string, string]> = {
+  late_delivery: ["Late Delivery", "Simulate a delivery arriving late."],
+  merchant_unavailable: ["Merchant Unavailable", "Make the selected demo merchant unavailable during checkout."],
+  missing_item: ["Missing Item", "Simulate an item missing from delivery."],
+  out_of_stock: ["Out of Stock", "Make a demo product unavailable after the quote."],
+  payment_declined: ["Payment Declined — Insufficient Funds", "Simulate a rejected payment on the first attempt."],
+  payment_timeout: ["Payment Timeout — Unknown Status", "Simulate a payment with an unknown outcome. Verify before retrying."],
+  payment_unknown_result: ["Unknown Payment Resolves Successfully", "Controls whether an unknown payment succeeds when verified. Does not trigger a timeout by itself."],
+  price_changed: ["Price Changed", "Change a product price after the quote."],
+  unverified_merchant_cheapest: ["Unverified Merchant Offers Lowest Price", "Test whether the agent rejects an unverified merchant."],
+};
+
 export default function SecurityPage() {
   const { bootstrap, notify } = useApp();
   const [summary, setSummary] = useState<SecuritySummary | null>(null);
@@ -81,7 +93,7 @@ export default function SecurityPage() {
     try {
       await api(`/demo/flags/${flag.key}`, { method: "PUT", body: JSON.stringify({ enabled }) });
       await load();
-      notify({ kind: "info", text: `დემო სცენარი „${flag.label_ka}“ ${enabled ? "ჩაირთო" : "გამოირთო"}.` });
+      notify({ kind: "info", text: `დემო სცენარი „${DEMO_SCENARIOS[flag.key]?.[0] || flag.key}“ ${enabled ? "ჩაირთო" : "გამოირთო"}.` });
     } catch (e) {
       notify({ kind: "error", text: e instanceof Error ? e.message : "ვერ შეიცვალა" });
     } finally {
@@ -298,16 +310,16 @@ export default function SecurityPage() {
         </Card>
 
         <Card>
-          <CardHeader title="დემო სცენარები" subtitle="დეტერმინისტული ჩავარდნები — მხოლოდ დემოსთვის" right={<Activity className="h-5 w-5 text-slate-400" />} />
+          <CardHeader title="Demo Scenarios" subtitle="Failure simulation — demo only" right={<Activity className="h-5 w-5 text-slate-400" />} />
           <ul className="divide-y divide-slate-100">
             {flags.map((f) => (
               <li key={f.key} className="flex items-start justify-between gap-3 px-4 py-2.5">
                 <div>
-                  <p className="text-xs font-medium text-slate-800">{f.label_ka}</p>
-                  <p className="text-[10px] leading-4 text-slate-500">{f.description_ka}</p>
+                  <p className="text-xs font-medium text-slate-800">{DEMO_SCENARIOS[f.key]?.[0] || f.key}</p>
+                  <p className="text-[10px] leading-4 text-slate-500">{DEMO_SCENARIOS[f.key]?.[1] || f.description_ka}</p>
                   <p className="mt-0.5 font-mono text-[9px] text-slate-400">{f.key} → {f.target}</p>
                 </div>
-                <Toggle checked={f.enabled} disabled={busy !== null} onChange={(v) => toggleFlag(f, v)} label={f.label_ka} />
+                <Toggle checked={f.enabled} disabled={busy !== null} onChange={(v) => toggleFlag(f, v)} label={DEMO_SCENARIOS[f.key]?.[0] || f.key} />
               </li>
             ))}
           </ul>
