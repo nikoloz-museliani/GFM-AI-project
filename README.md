@@ -316,3 +316,12 @@ Implementation follows the public docs; no endpoint or model ID was invented:
 
 `.env.example` documents every variable. Never commit real credentials or
 certificates.
+
+## Gemini hackathon setup
+
+Copy `.env.example` to the repository root as `.env` if it does not exist.
+Set `LLM_API_KEY` locally using Google AI Studio; never commit this value.
+Use `LLM_PROVIDER=gemini`, `LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/`, and `LLM_MODEL=gemini-2.5-flash` (or a tool-calling model enabled for your project).
+Restart the backend after changing configuration. Verify that an agent run reports planner `llm` and the configured model, rather than deterministic fallback.
+
+Keep `TBC_ENABLED=false` for the mock-only demo. Mock transactions are not actual TBC sandbox transactions. The TBC adapter now requires the exact test host and non-production configuration; merchant credentials and Checkout support on that host still require confirmation. No live bank payment or live Gemini call was verified in this update.
