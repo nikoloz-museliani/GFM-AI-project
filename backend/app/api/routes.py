@@ -930,6 +930,37 @@ def resolve_money_request(
     return jsonable({"id": request.id, "status": request.status, "funds_received": False, "sandbox": True})
 
 
+@router.get("/family/financial-recovery")
+def financial_recovery(
+    cost: Decimal = Query(gt=0, le=100000),
+    demo_cash: Decimal = Query(ge=0, le=100000),
+    identity: Identity = Depends(get_identity),
+    db: Session = Depends(get_db),
+):
+    from ..services.financial_recovery import recovery_options
+
+    result = recovery_options(cost, demo_cash, budget_state(db, identity.family_id))
+    # Gemini can explain the safe options, but cannot create or execute them.
+    result["explanation_ka"] = "ჯერ შეამცირეთ ხარჯი; თუ თანხა კვლავ არ კმარა, განიხილეთ ოჯახის დახმარება ან გადადება."
+    result["explanation_source"] = "rules"
+    if not result["shortfall"]:
+        result["explanation_ka"] = "მითითებული თანხა და ოჯახის დარჩენილი ბიუჯეტი საკმარისია."
+    elif settings.llm_configured:
+        from ..agents.llm import chat_completion, message_of, LLMError
+
+        try:
+            answer = message_of(chat_completion([
+                {"role": "system", "content": "Explain the supplied synthetic budget analysis in Georgian in two short sentences. Prefer reducing costs or deferring. Never claim bank approval, eligibility, actual transfers or recommend borrowing. Do not invent amounts or terms. No tools."},
+                {"role": "user", "content": json.dumps({k: result[k] for k in ("cost", "available", "cash_gap", "policy_gap", "options")}, ensure_ascii=False)},
+            ])).get("content")
+            if isinstance(answer, str) and answer.strip():
+                result["explanation_ka"] = answer.strip()[:600]
+                result["explanation_source"] = "llm"
+        except (LLMError, ValueError, KeyError, IndexError, TypeError):
+            pass
+    return result
+
+
 @router.get("/family/bank-insights")
 def bank_insights(identity: Identity = Depends(get_identity), db: Session = Depends(get_db)):
     rows = db.execute(
