@@ -200,11 +200,18 @@ class Planner:
             self.run.status = "blocked"
             self.run.error = "ხელმისაწვდომი ბიუჯეტი ამოწურულია."
             self.step("understanding", "blocked", self.run.error)
-            # A zero policy limit is not a reason to borrow.
-            if self.demo_cash == 0 and requested_budget and requested_budget > 0 and min(state["week_remaining"], state["month_remaining"]) > 0:
-                from ..services.financial_recovery import recovery_options
-                financial = recovery_options(D(min(requested_budget, state["week_remaining"], state["month_remaining"])), D(0), state)
-                self.step("financial", "warning", "ხელმისაწვდომი თანხა არ არის. განიხილეთ დახმარება (დემო).", financial)
+            from ..services.optimizer import _best_offer_per_need, _totals
+            from ..services.financial_recovery import recovery_options
+            essentials = [n for n in intent.get("needs", []) if n.get("essential")]
+            full, missing = _best_offer_per_need(self.db, essentials, policy, prefs)
+            cost = _totals(self.db, full)["total"]
+            policy_cap = max(D(0), min(D(state["week_remaining"]), D(state["month_remaining"])))
+            cash = D(self.demo_cash) if self.demo_cash is not None else policy_cap
+            if full and not missing and cost > min(cash, policy_cap) and (requested_budget is None or cost <= D(requested_budget)):
+                financial = recovery_options(cost, cash, state)
+                self.step("financial", "warning", "აუცილებელი პროდუქტებისთვის თანხა არასაკმარისია.", financial)
+                self.run.status = "waiting"
+                self.run.error = ""
             self._finish(None, None, None)
             return
         if not intent["needs"] and not settings.llm_configured:
@@ -346,30 +353,29 @@ class Planner:
 
         self.step("optimize", "running", "ვაოპტიმიზებ კალათას…")
         plan = optimize(self.db, family_id=self.family_id, policy=policy, prefs=prefs, intent=intent)
-        if intent.get("allow_partial"):
-            # Compare affordable quantities with the original AI-requested essentials.
-            # Funding is a proposal only; the real spending cap never changes.
-            from ..services.financial_recovery import recovery_options
-            from ..services.optimizer import _best_offer_per_need, _totals
-            essentials = [n for n in intent["needs"] if n.get("essential")]
-            actual = {i["requested_product_id"]: i["quantity"] for i in plan.get("items", [])}
-            missing = [n for n in essentials if actual.get(n["product_id"], 0) < n["quantity"]]
-            if missing:
-                full, unavailable = _best_offer_per_need(self.db, essentials, policy, prefs)
-                cost = _totals(self.db, full)["total"]
-                cap = D(intent["budget"])
-                # Only an explicit cash shortage, not a user spending cap or
-                # missing stock, can trigger the banking concept.
-                cash = D(self.demo_cash) if self.demo_cash is not None else None
-                policy_cap = max(D(0), min(D(state["week_remaining"]), D(state["month_remaining"])))
-                request_cap = min(policy_cap, D(requested_budget)) if requested_budget is not None else policy_cap
-                if cash is not None and cost > cash and cost <= request_cap and not unavailable:
-                    financial = recovery_options(cost, cash, state)
-                    financial["missing_essentials"] = [self._product_name(n["product_id"]) for n in missing]
-                    self.step("financial", "warning",
-                              f"აუცილებელი პროდუქტებისთვის აკლია {float(cost-cash):.2f} ₾.",
-                              financial)
+        from ..services.financial_recovery import recovery_options
+        from ..services.optimizer import _best_offer_per_need, _totals
+        essentials = [n for n in intent.get("needs", []) if n.get("essential")]
+        actual = {i["requested_product_id"]: i["quantity"] for i in plan.get("items", [])}
+        missing = [n for n in essentials if actual.get(n["product_id"], 0) < n["quantity"]]
+        if missing:
+            full, unavailable = _best_offer_per_need(self.db, essentials, policy, prefs)
+            cost = _totals(self.db, full)["total"]
+            policy_cap = max(D(0), min(D(state["week_remaining"]), D(state["month_remaining"])))
+            cash = D(self.demo_cash) if self.demo_cash is not None else policy_cap
+            if not unavailable and cost > min(cash, policy_cap) and (requested_budget is None or cost <= D(requested_budget)):
+                financial = recovery_options(cost, cash, state)
+                financial["missing_essentials"] = [self._product_name(n["product_id"]) for n in missing]
+                self.step("financial", "warning",
+                          f"აუცილებელი პროდუქტებისთვის აკლია {float(financial['shortfall']):.2f} ₾.",
+                          financial)
         if not plan.get("ok") or not plan.get("items"):
+            if any(x["key"] == "financial" for x in self.steps):
+                self.run.status = "waiting"
+                self.run.error = ""
+                self.step("optimize", "waiting", "კალათა ელოდება თანხის შევსებას.")
+                self._finish(None, None, None)
+                return
             self.run.status = "failed"
             self.run.error = "მოთხოვნის შესაბამისი კალათა ამ ბიუჯეტში ვერ მოიძებნა."
             self.step("optimize", "blocked", plan.get("explanation_ka", "კალათა ვერ აშენდა."))
