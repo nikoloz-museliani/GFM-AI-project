@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -31,7 +32,24 @@ async def lifespan(app: FastAPI):
         "configured" if settings.tbc_configured else "not configured",
         settings.mcp_transport,
     )
-    yield
+    async def scheduler():
+        from .services.auto_shopping import tick
+        def check():
+            with SessionLocal() as db:
+                tick(db)
+        while True:
+            await asyncio.sleep(60)
+            try:
+                await asyncio.to_thread(check)
+            except Exception:
+                log.exception('Automatic shopping check failed')
+    task = asyncio.create_task(scheduler()) if settings.auto_shopping_enabled else None
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
 
 
 app = FastAPI(
