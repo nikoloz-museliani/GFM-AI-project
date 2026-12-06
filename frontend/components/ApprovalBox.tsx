@@ -74,7 +74,7 @@ export function ApprovalBox({
   }
 
   const awaiting = localOrder.status === "awaiting_approval";
-  const isUnknown = localOrder.status === "unknown";
+  const isUnknown = ["unknown", "processing"].includes(localOrder.status);
   const payable = ["approved", "failed", "draft"].includes(localOrder.status);
 
   return (
@@ -141,6 +141,7 @@ export function ApprovalBox({
         ) : null}
       </div>
 
+      {execution?.redirect_url ? <a className="btn-primary mt-3" href={execution.redirect_url} target="_blank" rel="noopener noreferrer">Flitt — სატესტო გადახდა</a> : null}
       {execution ? (
         <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
           <div className="flex flex-wrap items-center gap-2 text-xs">
