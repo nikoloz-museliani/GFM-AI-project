@@ -1099,3 +1099,57 @@ async def tbc_webhook(request: Request, db: Session = Depends(get_db)):
     except WebhookError as exc:
         return JSONResponse(status_code=exc.status_code, content={"ok": False, "error": exc.message})
     return JSONResponse(status_code=200, content=jsonable(result))
+
+
+# Owner-managed recurring purchases (local demo).
+from pydantic import BaseModel, Field
+from ..models import AutoShoppingRule
+from ..services import auto_shopping
+
+class AutoRuleInput(BaseModel):
+    product_id: str
+    quantity: int = Field(ge=1, le=10)
+    interval_days: int = Field(ge=1, le=120)
+    max_total: float = Field(gt=0, le=100000)
+    enabled: bool = True
+
+@router.get("/family/auto-shopping")
+def auto_rules(identity: Identity = Depends(get_identity), db: Session = Depends(get_db)):
+    rules = db.scalars(select(AutoShoppingRule).where(AutoShoppingRule.family_id == identity.family_id)).all()
+    return {"enabled": settings.auto_shopping_enabled, "rules": [auto_shopping.serialize(db, r) for r in rules],
+            "products": [{"id": p.id, "name": p.name_ka, "size": p.size_label} for p in db.scalars(select(Product)).all()
+                         if not p.prescription_only and p.category in get_policy(db, identity.family_id).allowed_categories]}
+
+@router.put("/family/auto-shopping")
+def save_auto_rule(req: AutoRuleInput, identity: Identity = Depends(get_identity), db: Session = Depends(get_db)):
+    if not identity.is_owner or not settings.demo_mode:
+        raise HTTPException(403, "Owner only")
+    p = db.get(Product, req.product_id)
+    if not p or p.prescription_only or p.category not in get_policy(db, identity.family_id).allowed_categories:
+        raise HTTPException(422, "Product not eligible")
+    rule = db.scalar(select(AutoShoppingRule).where(AutoShoppingRule.family_id == identity.family_id,
+                     AutoShoppingRule.product_id == p.id))
+    if not rule:
+        rule = AutoShoppingRule(family_id=identity.family_id, product_id=p.id, owner_id=identity.user.id)
+        db.add(rule)
+    rule.owner_id = identity.user.id
+    rule.quantity, rule.interval_days, rule.max_total, rule.enabled = req.quantity, req.interval_days, D(req.max_total), req.enabled
+    db.commit()
+    return auto_shopping.serialize(db, rule)
+
+@router.delete("/family/auto-shopping/{rule_id}")
+def delete_auto_rule(rule_id: str, identity: Identity = Depends(get_identity), db: Session = Depends(get_db)):
+    if not identity.is_owner:
+        raise HTTPException(403, "Owner only")
+    rule = db.get(AutoShoppingRule, rule_id)
+    if not rule or rule.family_id != identity.family_id:
+        raise HTTPException(404, "Rule not found")
+    rule.enabled = False
+    db.commit()
+    return {"ok": True}
+
+@router.post("/family/auto-shopping/check")
+def check_auto_rules(identity: Identity = Depends(get_identity), db: Session = Depends(get_db)):
+    if not identity.is_owner:
+        raise HTTPException(403, "Owner only")
+    return {"orders": auto_shopping.tick(db, identity.family_id)}
