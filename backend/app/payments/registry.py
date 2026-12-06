@@ -8,6 +8,11 @@ from .tbc import TBCPaymentProvider
 
 def get_provider(db: Session, name: str | None = None) -> PaymentProvider:
     provider = (name or "mock").lower()
+    if provider == "flitt":
+        from .flitt import FlittProvider
+        if not settings.demo_mode or settings.environment != "local":
+            raise ProviderNotConfigured("Flitt public test merchant is local demo only")
+        return FlittProvider(db)
     if provider == "tbc":
         if not settings.tbc_configured:
             raise ProviderNotConfigured("TBC provider is not configured; using mock is required for the demo.")
@@ -17,6 +22,7 @@ def get_provider(db: Session, name: str | None = None) -> PaymentProvider:
 
 def provider_status() -> list[dict]:
     return [
+        {"id": "flitt", "name": "Flitt Sandbox", "configured": settings.flitt_enabled, "real_money": False},
         {
             "id": "mock",
             "name": "Mock sandbox provider",
