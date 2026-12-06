@@ -450,3 +450,18 @@ class Notification(Base):
     body: Mapped[str] = mapped_column(Text, default="")
     read: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class AutoShoppingRule(Base):
+    __tablename__ = "auto_shopping_rules"
+    __table_args__ = (UniqueConstraint("family_id", "product_id"),)
+    id: Mapped[str] = mapped_column(String(40), primary_key=True, default=lambda: new_id("auto"))
+    family_id: Mapped[str] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"), index=True)
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.id"))
+    owner_id: Mapped[str] = mapped_column(String(40))
+    quantity: Mapped[int] = mapped_column(Integer)
+    interval_days: Mapped[int] = mapped_column(Integer)
+    max_total: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_attempt: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
