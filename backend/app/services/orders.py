@@ -286,7 +286,9 @@ def execute_order(
             "message_ka": "შეკვეთა უკვე გადახდილია — განმეორებითი გადახდა დაბლოკილია.",
             "transaction_id": tx.id if tx else None,
         }
-    if order.status == "unknown":
+    if order.status in ("rejected", "cancelled") or order.approval_status == "rejected":
+        return {"ok": False, "error": "order_not_payable"}
+    if order.status in ("unknown", "processing"):
         return {
             "ok": False,
             "requires_verification": True,
@@ -453,7 +455,11 @@ def execute_order(
     order.status = "processing"
     db.flush()
     provider_ref = f"mock_{order.id}_{utcnow().strftime('%H%M%S%f')}"
-    provider_name = "mock"
+    from ..config import settings
+    provider_name = "flitt" if settings.flitt_enabled else "mock"
+    if provider_name == "flitt":
+        import uuid
+        provider_ref = "gfm_" + uuid.uuid4().hex
     tx = Transaction(
         order_id=order.id,
         mandate_id=mandate.id if mandate else None,
@@ -466,7 +472,7 @@ def execute_order(
         raw={"sandbox": True},
     )
     db.add(tx)
-    db.flush()
+    db.commit()
 
     try:
         provider = get_provider(db, provider_name)
@@ -550,6 +556,8 @@ def execute_order(
             detail={"order_id": order.id, "result_code": pay_result.result_code, "provider_status": pay_result.provider_status},
         )
         db.commit()
+        if provider_name == "flitt":
+            return {"ok": False, "status": "failed", "order_id": order.id, "message_ka": "Flitt გადახდა უარყოფილია."}
         from ..recovery.engine import recover_payment_failure
 
         outcome = recover_payment_failure(db, order, pay_result.result_code or "decline_general")
