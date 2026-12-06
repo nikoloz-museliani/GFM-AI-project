@@ -471,7 +471,7 @@ class Planner:
             self._finish(basket, None, firewall)
             return
 
-        requires_approval = firewall["requires_approval"]
+        requires_approval = firewall["requires_approval"] or settings.flitt_enabled
         order = build_order(
             self.db,
             family_id=self.family_id,
