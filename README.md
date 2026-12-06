@@ -126,3 +126,6 @@ Future work: real merchant feeds, verified TBC sandbox payment integration, cons
 - [TBC developer documentation](https://developers.tbcbank.ge/llms.txt)
 
 Never commit API keys, certificates or real financial data. The demo identity header is not production authentication.
+
+## Optional recurring shopping and Flitt sandbox (experimental branch)
+Set `AUTO_SHOPPING_ENABLED=true` and `FLITT_ENABLED=true` in local `.env`, restart the backend. Family owners select exact catalog products, quantity, fallback interval and per-order cap. Scheduler runs every minute while backend is running; learned intervals override fallback after sufficient confidence. Requires family auto_execute policy. Mock mode can automatically pay eligible orders; Flitt mode requires hosted checkout confirmation. Pharmacy requires approval; prescription products excluded. Public test merchant only, no saved cards, live payments, callbacks or refunds. Verify status manually in Orders after checkout. Integration is not yet end-to-end tested.
