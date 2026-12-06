@@ -6,7 +6,7 @@ import clsx from "clsx";
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={clsx("rounded-2xl border border-slate-200 bg-white shadow-sm", className)}>{children}</div>
+    <div className={clsx("rounded-2xl border border-slate-200 bg-white", className)}>{children}</div>
   );
 }
 
@@ -40,7 +40,7 @@ export function Stat({
     bad: "text-rose-600",
   };
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+    <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
       <p className="text-xs font-medium text-slate-500">{label}</p>
       <p className={clsx("mt-1 text-2xl font-semibold tabular-nums", tones[tone])}>{value}</p>
       {hint ? <p className="mt-1 text-[11px] leading-4 text-slate-500">{hint}</p> : null}
@@ -52,7 +52,7 @@ const badgeTones: Record<string, string> = {
   green: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
   amber: "bg-amber-50 text-amber-700 ring-amber-600/20",
   red: "bg-rose-50 text-rose-700 ring-rose-600/20",
-  blue: "bg-sky-50 text-sky-700 ring-sky-600/20",
+  blue: "bg-brand-50 text-brand-700 ring-brand-600/20",
   slate: "bg-slate-100 text-slate-600 ring-slate-500/20",
   violet: "bg-violet-50 text-violet-700 ring-violet-600/20",
 };
