@@ -400,6 +400,13 @@ class Planner:
             explanation=plan["explanation_ka"],
             mode="pre",
         )
+        if firewall["allowed"] and intent.get("allow_partial") and not firewall["requires_approval"]:
+            reason = "AI-ის კალათა საჭიროებს გადახედვას: შეამოწმეთ რაოდენობები და ალტერნატივები."
+            check = {"rule": "ai_basket_review", "status": "approval", "message_ka": reason}
+            firewall["checks"].append(check)
+            firewall["approvals"].append(check)
+            firewall["approval_reasons_ka"].append(reason)
+            firewall["requires_approval"] = True
         self.step(
             "security_check",
             "blocked" if not firewall["allowed"] else ("warning" if (firewall["requires_approval"] or firewall["flags"]) else "done"),
@@ -429,10 +436,7 @@ class Planner:
             self._finish(basket, None, firewall)
             return
 
-        requires_approval = firewall["requires_approval"] or bool(intent.get("allow_partial"))
-        if requires_approval and not firewall["requires_approval"]:
-            firewall["approval_reasons_ka"].append("AI-ის მიერ შედგენილი კალათა შესაძლოა შეიცავდეს შემცირებულ რაოდენობას ან ალტერნატივას — შეამოწმეთ და დაადასტურეთ.")
-        firewall["requires_approval"] = requires_approval
+        requires_approval = firewall["requires_approval"]
         order = build_order(
             self.db,
             family_id=self.family_id,
