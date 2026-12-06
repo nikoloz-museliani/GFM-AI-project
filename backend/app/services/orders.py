@@ -593,6 +593,8 @@ def execute_order(
 
 
 def complete_order(db: Session, order: Order, tx: Transaction) -> None:
+    if order.status == "completed" and order.completed_at is not None:
+        return
     order.status = "completed"
     order.completed_at = utcnow()
     tx.status = "succeeded"
@@ -692,6 +694,7 @@ def update_memory_after_order(db: Session, order: Order) -> None:
         interval = float(median(intervals)) if intervals else (rec.avg_interval_days if rec else 7.0)
         interval = max(0.5, min(interval, 120))
         if rec:
+            rec.avg_quantity = round(float(median([row.quantity for row in history])), 2) if history else float(item.quantity)
             rec.avg_interval_days = round(interval, 2)
             rec.last_purchased_at = now
             rec.next_expected_at = now + timedelta(days=interval)
