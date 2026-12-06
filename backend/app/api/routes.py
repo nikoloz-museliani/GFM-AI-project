@@ -399,7 +399,7 @@ def basket_detail(basket_id: str, identity: Identity = Depends(get_identity), db
 def create_run(req: AgentRequest, identity: Identity = Depends(get_identity)):
     db = SessionLocal()
     try:
-        planner = Planner(db, family_id=identity.family_id, user_id=identity.user.id)
+        planner = Planner(db, family_id=identity.family_id, user_id=identity.user.id, demo_cash=req.demo_cash)
         run = planner.run_request(req.message)
         return {"run": run_payload(db, run)}
     finally:
@@ -417,7 +417,7 @@ async def create_run_stream(req: AgentRequest, identity: Identity = Depends(get_
     def work() -> None:
         db = SessionLocal()
         try:
-            planner = Planner(db, family_id=family_id, user_id=user_id, emit=emit)
+            planner = Planner(db, family_id=family_id, user_id=user_id, emit=emit, demo_cash=req.demo_cash)
             run = planner.run_request(req.message)
             out.put(("result", run_payload(db, run)))
         except Exception as exc:  # visible failure, no fake success
