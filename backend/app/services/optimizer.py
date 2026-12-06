@@ -110,6 +110,7 @@ def _best_offer_per_need(
         offers = _offers_for_products(
             db, [c.id for c in candidates], allowed
         )
+        offers = [o for o in offers if o["merchant_id"] in (policy.trust_merchant_ids or [])]
         if merchant_id:
             offers = [o for o in offers if o["merchant_id"] == merchant_id]
         requested_qty = max(1, min(MAX_QTY_PER_LINE, int(need.get("quantity", 1))))
