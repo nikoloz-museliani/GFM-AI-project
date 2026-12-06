@@ -32,8 +32,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-cream/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white">
               <Sparkles className="h-5 w-5" />
@@ -80,7 +80,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 className={clsx(
                   "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                  active ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                  active ? "bg-minty text-basil" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -113,7 +113,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       <footer className="mx-auto max-w-7xl px-4 pb-6 pt-2 text-[11px] leading-5 text-slate-400 sm:px-6">
-        დემო რეჟიმი — ფასები და გადახდები სიმულირებულია. რეალური თანხა არ იხარჯება.
+        GFM · დემო გარემო · რეალური თანხა არ იხარჯება.
       </footer>
 
       {toast ? <ToastBanner kind={toast.kind} text={toast.text} onClose={clearToast} /> : null}
