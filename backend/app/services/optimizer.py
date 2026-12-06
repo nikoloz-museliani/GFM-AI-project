@@ -79,7 +79,7 @@ def _candidate_products(
     if product.category not in allowed_categories:
         return []
     candidates = [product]
-    if need.get("source") in ("request", "category_request"):
+    if need.get("source") in ("request", "category_request", "llm"):
         return candidates
     preferred = (prefs.preferred_brands or {}).get(product.category, []) if prefs else []
     if preferred and product.brand not in preferred:
@@ -108,10 +108,12 @@ def _best_offer_per_need(
     for need in needs:
         candidates = _candidate_products(db, need, prefs, allowed)
         offers = _offers_for_products(
-            db, [c.id for c in candidates], allowed, [m for m in (policy.trust_merchant_ids or []) if False]
+            db, [c.id for c in candidates], allowed
         )
         if merchant_id:
             offers = [o for o in offers if o["merchant_id"] == merchant_id]
+        requested_qty = max(1, min(MAX_QTY_PER_LINE, int(need.get("quantity", 1))))
+        offers = [o for o in offers if o["stock"] >= requested_qty or need.get("partial_allowed")]
         if not offers:
             missing.append(need["product_id"])
             continue
@@ -124,6 +126,7 @@ def _best_offer_per_need(
             if pref_offers and pref_offers[0]["price"] <= chosen["price"] * Decimal("1.15"):
                 chosen = pref_offers[0]
         quantity = max(1, min(MAX_QTY_PER_LINE, int(need.get("quantity", 1))))
+        quantity = min(quantity, chosen["stock"])
         line_total = money(chosen["price"] * quantity)
         reason = need.get("reason_ka", "")
         if chosen["brand"] in preferred_brands:
@@ -243,6 +246,9 @@ def optimize(
 
     budget = D(intent["budget"]) if intent.get("budget") is not None else money(policy.weekly_budget)
 
+    partial = bool(intent.get("allow_partial"))
+    if partial:
+        needs = [{**n, "partial_allowed": n.get("category") not in ("pharmacy", "baby")} for n in needs]
     multi_items, multi_missing = _best_offer_per_need(db, needs, policy, prefs)
     multi_totals = _totals(db, multi_items)
 
@@ -250,7 +256,7 @@ def optimize(
     verified_merchants = db.scalars(select(Merchant).where(Merchant.verification_status == "verified", Merchant.available.is_(True))).all()
     for merchant in verified_merchants:
         single_items, missing = _best_offer_per_need(db, needs, policy, prefs, merchant_id=merchant.id)
-        if missing or len(single_items) < len(needs):
+        if not single_items or (not partial and (missing or len(single_items) < len(needs))):
             continue
         totals = _totals(db, single_items)
         single_options.append(
@@ -285,7 +291,40 @@ def optimize(
                 ],
             }
 
-    chosen_items, removed_optional = _trim_to_budget(db, chosen_items, budget)
+    if partial:
+        # Allocate one package per priority line before adding extra packages.
+        # Every increment is checked with actual delivery charges.
+        def fit(lines):
+            selected = []
+            for line in lines:
+                qty = line["quantity"] if line["category"] in ("pharmacy", "baby") else 1
+                trial = {**line, "quantity": qty, "line_total": money(line["unit_price"] * qty)}
+                if _totals(db, selected + [trial])["total"] <= budget:
+                    selected.append(trial)
+            for entry in selected:
+                original = next(x for x in lines if x["requested_product_id"] == entry["requested_product_id"])
+                while entry["quantity"] < original["quantity"]:
+                    trial = {**entry, "quantity": entry["quantity"] + 1,
+                             "line_total": money(entry["unit_price"] * (entry["quantity"] + 1))}
+                    if _totals(db, [trial if x is entry else x for x in selected])["total"] > budget:
+                        break
+                    entry.update(trial)
+            return selected
+
+        candidates = [] if intent.get("one_merchant_only") else [fit(multi_items)]
+        if not intent.get("force_multi_merchant") or intent.get("one_merchant_only"):
+            candidates += [fit(o["items"]) for o in single_options]
+        priority = {n["product_id"]: len(needs) - i for i, n in enumerate(needs)}
+        def score(lines):
+            return (sum(priority.get(x["requested_product_id"], 0) for x in lines),
+                    sum(x["quantity"] for x in lines), -_totals(db, lines)["total"])
+        chosen_items = max(candidates, key=score, default=[])
+        mode = "single_merchant" if len({x["merchant_id"] for x in chosen_items}) == 1 else "multi_merchant"
+        actual = {x["requested_product_id"]: x["quantity"] for x in chosen_items}
+        multi_missing = [n["product_id"] for n in needs if n["product_id"] not in actual]
+        removed_optional = []
+    else:
+        chosen_items, removed_optional = _trim_to_budget(db, chosen_items, budget)
     chosen_totals = _totals(db, chosen_items)
 
     # Compare identical retained products and quantities, not removed items.
@@ -324,6 +363,17 @@ def optimize(
         removed_optional=removed_optional,
     )
 
+    if partial:
+        differences = []
+        for n in needs:
+            actual_qty = actual.get(n["product_id"], 0)
+            if actual_qty < n["quantity"]:
+                product = db.get(Product, n["product_id"])
+                differences.append(f"{product.name_ka if product else n['product_id']}: {actual_qty}/{n['quantity']} შეფუთვა")
+        if differences:
+            explanation += " ნაწილობრივი შესრულება: " + "; ".join(differences) + "."
+        if intent.get("ai_partial_note"):
+            explanation += " AI-ის განმარტება (გადასამოწმებელი): " + intent["ai_partial_note"]
     return {
         "ok": True,
         "mode": mode,
