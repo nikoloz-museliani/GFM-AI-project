@@ -170,6 +170,7 @@ export default function AssistantPage() {
 
   async function runAgent(text: string) {
     if (!text.trim() || running || abortRef.current) return;
+    if (demoCash.trim() !== "" && (!Number.isFinite(Number(demoCash)) || Number(demoCash) < 0 || Number(demoCash) > 100000)) { setError("მიუთითეთ სწორი თანხა."); return; }
     setRunning(true);
     setError(null);
     setSteps([]);
@@ -283,7 +284,10 @@ export default function AssistantPage() {
                 </button>
               ))}
             </div>
-            <label className="block text-xs text-slate-600">ხელმისაწვდომი თანხა · TBC დემო (არასავალდებულო)\n              <input aria-label="ხელმისაწვდომი თანხა" type="number" min="0" max="100000" step="0.01" value={demoCash} disabled={running} onChange={e => setDemoCash(e.target.value)} placeholder="ოჯახის დარჩენილი ბიუჯეტი" className="input mt-1" />\n            </label>\n            <button type="button" onClick={() => runAgent(message)} disabled={running || !message.trim()} className="btn-primary w-full">
+            <label className="block text-xs text-slate-600">ხელმისაწვდომი თანხა · TBC დემო (არასავალდებულო)
+              <input aria-label="ხელმისაწვდომი თანხა" type="number" min="0" max="100000" step="0.01" value={demoCash} disabled={running} onChange={e => setDemoCash(e.target.value)} placeholder="ოჯახის დარჩენილი ბიუჯეტი" className="input mt-1" />
+            </label>
+            <button type="button" onClick={() => runAgent(message)} disabled={running || !message.trim()} className="btn-primary w-full">
               {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               {running ? "მუშავდება…" : "შესყიდვის დაწყება"}
             </button>
