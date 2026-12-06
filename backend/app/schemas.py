@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 class AgentRequest(BaseModel):
     message: str = Field(min_length=2, max_length=2000)
+    demo_cash: float | None = Field(default=None, ge=0, le=100000)
 
 
 class ApprovalRequest(BaseModel):
