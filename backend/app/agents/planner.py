@@ -200,10 +200,11 @@ class Planner:
             self.run.status = "blocked"
             self.run.error = "ხელმისაწვდომი ბიუჯეტი ამოწურულია."
             self.step("understanding", "blocked", self.run.error)
-            if requested_budget and requested_budget > 0:
+            # A zero policy limit is not a reason to borrow.
+            if self.demo_cash == 0 and requested_budget and requested_budget > 0 and min(state["week_remaining"], state["month_remaining"]) > 0:
                 from ..services.financial_recovery import recovery_options
-                financial = recovery_options(D(requested_budget), D(self.demo_cash if self.demo_cash is not None else max(0, min(state["week_remaining"], state["month_remaining"]))), state)
-                self.step("financial", "warning", "TBC დემო: თანხა ან ბიუჯეტი არასაკმარისია. დაფინანსება არ გააქტიურებულა.", financial)
+                financial = recovery_options(D(min(requested_budget, state["week_remaining"], state["month_remaining"])), D(0), state)
+                self.step("financial", "warning", "ხელმისაწვდომი თანხა არ არის. განიხილეთ დახმარება (დემო).", financial)
             self._finish(None, None, None)
             return
         if not intent["needs"] and not settings.llm_configured:
@@ -357,16 +358,17 @@ class Planner:
                 full, unavailable = _best_offer_per_need(self.db, essentials, policy, prefs)
                 cost = _totals(self.db, full)["total"]
                 cap = D(intent["budget"])
-                if cost > cap:
-                    cash = D(self.demo_cash) if self.demo_cash is not None else max(D(0), min(D(state["week_remaining"]), D(state["month_remaining"])))
+                # Only an explicit cash shortage, not a user spending cap or
+                # missing stock, can trigger the banking concept.
+                cash = D(self.demo_cash) if self.demo_cash is not None else None
+                policy_cap = max(D(0), min(D(state["week_remaining"]), D(state["month_remaining"])))
+                request_cap = min(policy_cap, D(requested_budget)) if requested_budget is not None else policy_cap
+                if cash is not None and cost > cash and cost <= request_cap and not unavailable:
                     financial = recovery_options(cost, cash, state)
-                    financial["request_gap"] = money(cost - cap)
                     financial["missing_essentials"] = [self._product_name(n["product_id"]) for n in missing]
                     self.step("financial", "warning",
-                              f"აუცილებელი პროდუქტებისთვის დამატებით საჭიროა {float(cost-cap):.2f} ₾. TBC დახმარების კონცეფცია — მხოლოდ განხილვა, თანხა არ გადარიცხულა.",
+                              f"აუცილებელი პროდუქტებისთვის აკლია {float(cost-cash):.2f} ₾.",
                               financial)
-                else:
-                    self.step("financial", "warning", "ზოგი აუცილებელი პროდუქტი ვერ მოიძებნა ან რაოდენობა შეზღუდულია. დაფინანსება მარაგის პრობლემას ვერ აგვარებს.")
         if not plan.get("ok") or not plan.get("items"):
             self.run.status = "failed"
             self.run.error = "მოთხოვნის შესაბამისი კალათა ამ ბიუჯეტში ვერ მოიძებნა."
