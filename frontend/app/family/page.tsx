@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { AutoShopping } from "@/components/AutoShopping";
 import {
   BookOpen,
   Brain,
@@ -137,6 +138,7 @@ export default function FamilyPage() {
         <Stat label="შვილობილი ვადა" value={`${b.mandate_expiry_days} დღე`} hint="მანდატის ვადა გადახდის დროს მოწმდება" />
       </div>
 
+      <AutoShopping isOwner={isOwner} />
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader
