@@ -49,7 +49,7 @@ const STEP_ICONS: Record<string, React.ElementType> = {
 
 function stepTone(status: string) {
   if (status === "done") return "bg-emerald-50 text-emerald-700 border-emerald-200";
-  if (status === "running") return "bg-sky-50 text-sky-700 border-sky-200";
+  if (status === "running") return "bg-brand-50 text-brand-700 border-brand-100";
   if (status === "waiting") return "bg-amber-50 text-amber-700 border-amber-200";
   if (status === "warning") return "bg-amber-50 text-amber-800 border-amber-200";
   if (status === "blocked") return "bg-rose-50 text-rose-700 border-rose-200";
@@ -336,7 +336,7 @@ export default function AssistantPage() {
         </Card>
       </div>
 
-      {steps.filter(s => s.key === "financial" && Number(s.data?.cash_gap || 0) > 0).map(s => <Card key={s.key}><CardHeader title="TBC · დახმარების ვარიანტები" subtitle="მხოლოდ დემო" /><div className="space-y-2 p-4 text-sm"><p>{s.detail_ka}</p>{Array.isArray(s.data?.options) && (s.data.options as {id:string;title_ka:string;detail_ka:string;amount:number|null}[]).map(o => <div key={o.id} className="rounded-lg border p-3"><strong>{o.title_ka}{o.amount !== null ? " · " + money(o.amount) : ""}</strong><p>{o.detail_ka}</p></div>)}<details className="rounded-lg border border-sky-200 bg-sky-50 p-3"><summary className="cursor-pointer font-semibold text-sky-900">TBC დაფინანსების მოთხოვნის მაგალითი</summary><p className="mt-2">დანაკლისი: {money(Number(s.data?.cash_gap || 0))}. რეალური განაცხადი არ იგზავნება. ბანკის პირობები და შესაბამისობა დაუდასტურებელია.</p></details><p className="text-xs text-slate-500">თანხა არ გადარიცხულა. ბიუჯეტი უცვლელია.</p></div></Card>)}
+      {steps.filter(s => s.key === "financial" && Number(s.data?.shortfall || 0) > 0).map(s => <Card key={s.key}><CardHeader title="TBC · დახმარების ვარიანტები" subtitle="მხოლოდ დემო" /><div className="space-y-2 p-4 text-sm"><p>{s.detail_ka}</p>{Array.isArray(s.data?.options) && (s.data.options as {id:string;title_ka:string;detail_ka:string;amount:number|null}[]).map(o => <div key={o.id} className="rounded-lg border p-3"><strong>{o.title_ka}{o.amount !== null ? " · " + money(o.amount) : ""}</strong><p>{o.detail_ka}</p></div>)}<details className="rounded-lg border border-sky-200 bg-sky-50 p-3"><summary className="cursor-pointer font-semibold text-sky-900">TBC დაფინანსების მოთხოვნის მაგალითი</summary><p className="mt-2">დანაკლისი: {money(Number(s.data?.cash_gap || 0))}. რეალური განაცხადი არ იგზავნება. ბანკის პირობები და შესაბამისობა დაუდასტურებელია.</p></details><p className="text-xs text-slate-500">თანხა არ გადარიცხულა. ბიუჯეტი უცვლელია.</p></div></Card>)}
 
       {loadingOrder ? <p className="text-xs text-slate-500">შეკვეთა იტვირთება…</p> : null}
 
