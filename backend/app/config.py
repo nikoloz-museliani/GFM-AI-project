@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     demo_mode: bool = True
     default_user_email: str = "nino@family.ge"
 
+    flitt_enabled: bool = False
+    auto_shopping_enabled: bool = False
+
     # Payment sandbox secrets (mock provider only)
     mock_webhook_secret: str = "local-mock-webhook-secret-change-me"
     executor_token: str = "local-executor-token-change-me"
