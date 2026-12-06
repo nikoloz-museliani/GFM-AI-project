@@ -4,7 +4,7 @@ import { AppProvider } from "@/components/AppProvider";
 import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
-  title: "FAMILY AI — ოჯახის ავტონომიური შოპინგი",
+  title: "GFM — ოჯახის ავტონომიური შოპინგი",
   description: "ქართული ოჯახის AI შოპინგ აგენტი: ბიუჯეტი, უსაფრთხოება, ავტონომიური შესყიდვა.",
 };
 
