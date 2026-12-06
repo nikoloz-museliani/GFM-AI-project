@@ -436,6 +436,12 @@ def execute_order(
             "message_ka": "საჭიროა ადამიანის დამტკიცება.",
         }
 
+    from ..config import settings
+    if settings.flitt_enabled:
+        from ..payments.flitt import card_ready
+        if not card_ready(order.family_id):
+            return {"ok": False, "error": "card_not_connected", "order_id": order.id,
+                    "message_ka": "ოჯახის გვერდზე დააკავშირეთ Flitt სატესტო ბარათი და შემდეგ განაგრძეთ."}
     # Prevent double-charging if a successful/processing txn already exists.
     existing = list(db.scalars(select(Transaction).where(Transaction.order_id == order.id)))
     if any(tx.status == "succeeded" for tx in existing):
