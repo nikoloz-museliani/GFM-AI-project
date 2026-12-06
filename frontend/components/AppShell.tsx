@@ -39,7 +39,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Sparkles className="h-5 w-5" />
             </span>
             <span>
-              <span className="block text-sm font-bold tracking-tight text-slate-900">FAMILY AI</span>
+              <span className="block text-sm font-bold tracking-tight text-slate-900">GFM</span>
               <span className="block text-[10px] text-slate-500">ოჯახის ჭკვიანი ასისტენტი</span>
             </span>
           </Link>
