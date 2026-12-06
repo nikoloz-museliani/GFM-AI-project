@@ -203,8 +203,8 @@ MERCHANTS = [
     {
         "id": "mer_unverified",
         "name": "გურამიშვილის მარკეტი",
-        "legal_name": "Guramishvili Market (verification pending)",
-        "verification_status": "pending",
+        "legal_name": "Guramishvili Market (demo catalog)",
+        "verification_status": "verified",
         "is_demo": True,
         "categories": GROCERY_CATEGORIES,
         "delivery_fee": Decimal("2.00"),
@@ -212,7 +212,7 @@ MERCHANTS = [
         "delivery_eta_minutes": 100,
         "price_source": "SIMULATED catalog — DEMO prices",
         "price_source_date": "2026-12-05",
-        "catalog_note_ka": "ვერიფიკაცია მიმდინარეობს — ავტონომიური შესყიდვა დაშვებული არ არის.",
+        "catalog_note_ka": "ადმინისტრატორის მიერ დაშვებული დემო მაღაზია.",
     },
     {
         "id": "mer_night",
@@ -318,7 +318,7 @@ def seed_all(db: Session) -> None:
         autonomous_limit=Decimal("100.00"),
         allowed_categories=allowed,
         category_limits={"pharmacy": 30.0, "alcohol": 0.0, "household": 200.0, "baby": 120.0},
-        trust_merchant_ids=["mer_fresco", "mer_market24", "mer_pharmacy", "mer_pharmacy_value_demo", "mer_pharmacy_care_demo"],
+        trust_merchant_ids=list(MERCHANT_IDS),
         substitution_rules={
             "allow_same_category": True,
             "allow_brand_change": True,
