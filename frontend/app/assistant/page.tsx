@@ -24,7 +24,6 @@ import { api, dateKa, getUserId, money } from "@/lib/api";
 import type { AgentRun, Basket, Order, RunStep } from "@/lib/types";
 import { useApp } from "@/components/AppProvider";
 import { ApprovalBox } from "@/components/ApprovalBox";
-import { FinancialRecovery } from "@/components/FinancialRecovery";
 import { Badge, Card, CardHeader, EmptyState, KeyValue, StatusBadge } from "@/components/ui";
 
 const EXAMPLES = [
@@ -149,6 +148,7 @@ function BasketTable({ basket }: { basket: Basket }) {
 export default function AssistantPage() {
   const { bootstrap, refresh, notify } = useApp();
   const [message, setMessage] = useState(EXAMPLES[0]);
+  const [demoCash, setDemoCash] = useState("");
   const [steps, setSteps] = useState<RunStep[]>([]);
   const [run, setRun] = useState<AgentRun | null>(null);
   const [running, setRunning] = useState(false);
@@ -169,7 +169,7 @@ export default function AssistantPage() {
   }, []);
 
   async function runAgent(text: string) {
-    if (!text.trim() || running) return;
+    if (!text.trim() || running || abortRef.current) return;
     setRunning(true);
     setError(null);
     setSteps([]);
@@ -180,7 +180,7 @@ export default function AssistantPage() {
       const response = await fetch("/api/agent/runs/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-User-Id": getUserId() },
-        body: JSON.stringify({ message: text.trim() }),
+        body: JSON.stringify({ message: text.trim(), ...(demoCash.trim() !== "" ? { demo_cash: Number(demoCash) } : {}) }),
         signal: abortRef.current.signal,
       });
       if (!response.ok || !response.body) {
@@ -232,6 +232,7 @@ export default function AssistantPage() {
         setError(err instanceof TypeError ? "კავშირი გაწყდა. აგენტი შესაძლოა კვლავ მუშაობდეს — ხელახლა გაშვებამდე შეამოწმეთ შეკვეთები." : err instanceof Error ? err.message : "აგენტი ვერ გაეშვა.");
       }
     } finally {
+      abortRef.current = null;
       setRunning(false);
     }
   }
@@ -282,7 +283,7 @@ export default function AssistantPage() {
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => runAgent(message)} disabled={running || !message.trim()} className="btn-primary w-full">
+            <label className="block text-xs text-slate-600">ხელმისაწვდომი თანხა · TBC დემო (არასავალდებულო)\n              <input aria-label="ხელმისაწვდომი თანხა" type="number" min="0" max="100000" step="0.01" value={demoCash} disabled={running} onChange={e => setDemoCash(e.target.value)} placeholder="ოჯახის დარჩენილი ბიუჯეტი" className="input mt-1" />\n            </label>\n            <button type="button" onClick={() => runAgent(message)} disabled={running || !message.trim()} className="btn-primary w-full">
               {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               {running ? "მუშავდება…" : "შესყიდვის დაწყება"}
             </button>
@@ -327,7 +328,7 @@ export default function AssistantPage() {
         </Card>
       </div>
 
-      <FinancialRecovery key={basket?.id || "manual"} initialCost={basket ? Number(basket.total) : 120} />
+      {steps.filter(s => s.key === "financial").map(s => <Card key={s.key}><CardHeader title="TBC · ფინანსური დახმარება" subtitle="სადემონსტრაციო კონცეფცია — ბანკთან კავშირი არ არის" /><div className="space-y-2 p-4 text-sm"><p>{s.detail_ka}</p>{Array.isArray(s.data?.options) && (s.data.options as {id:string;title_ka:string;detail_ka:string;amount:number|null}[]).map(o => <div key={o.id} className="rounded-lg border p-3"><strong>{o.title_ka}{o.amount !== null ? " · " + money(o.amount) : ""}</strong><p>{o.detail_ka}</p></div>)}<p className="text-xs text-slate-500">დაფინანსება არ გააქტიურებულა. ბიუჯეტი უცვლელია; ნებისმიერი დახმარება ცალკე დასტურს საჭიროებს.</p></div></Card>)}
 
       {loadingOrder ? <p className="text-xs text-slate-500">შეკვეთა იტვირთება…</p> : null}
 
