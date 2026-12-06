@@ -79,7 +79,7 @@ def _candidate_products(
     if product.category not in allowed_categories:
         return []
     candidates = [product]
-    if need.get("source") in ("request", "category_request", "llm"):
+    if product.category in ("pharmacy", "baby") or need.get("source") in ("request", "category_request", "llm"):
         return candidates
     preferred = (prefs.preferred_brands or {}).get(product.category, []) if prefs else []
     if preferred and product.brand not in preferred:
@@ -296,7 +296,7 @@ def optimize(
         # Every increment is checked with actual delivery charges.
         def fit(lines):
             selected = []
-            for line in lines:
+            for line in sorted(lines, key=lambda x: not x["is_essential"]):
                 qty = line["quantity"] if line["category"] in ("pharmacy", "baby") else 1
                 trial = {**line, "quantity": qty, "line_total": money(line["unit_price"] * qty)}
                 if _totals(db, selected + [trial])["total"] <= budget:
@@ -316,7 +316,7 @@ def optimize(
             candidates += [fit(o["items"]) for o in single_options]
         priority = {n["product_id"]: len(needs) - i for i, n in enumerate(needs)}
         def score(lines):
-            return (sum(priority.get(x["requested_product_id"], 0) for x in lines),
+            return (sum(x["quantity"] for x in lines if x["is_essential"]), sum(priority.get(x["requested_product_id"], 0) for x in lines),
                     sum(x["quantity"] for x in lines), -_totals(db, lines)["total"])
         chosen_items = max(candidates, key=score, default=[])
         mode = "single_merchant" if len({x["merchant_id"] for x in chosen_items}) == 1 else "multi_merchant"
