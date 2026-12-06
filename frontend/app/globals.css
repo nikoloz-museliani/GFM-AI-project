@@ -12,13 +12,13 @@ html {
 
 body {
   font-family: var(--font-sans);
-  color: #0f172a;
-  background: #f8fafc;
+  color: #203D28;
+  background: #F6F4DC;
   line-height: 1.6;
 }
 
 ::selection {
-  background: #d9edff;
+  background: #BEE0C7;
 }
 
 * {
@@ -63,6 +63,6 @@ body {
 
 /* Visible keyboard focus across interactive controls. */
 :where(a, button, input, textarea, select, summary):focus-visible {
-  outline: 2px solid #1769aa;
+  outline: 2px solid #266533;
   outline-offset: 3px;
 }
