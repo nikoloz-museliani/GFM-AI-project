@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
     log.info(
-        "FAMILY AI backend ready (env=%s, llm=%s, tbc=%s, mcp=%s)",
+        "GFM backend ready (env=%s, llm=%s, tbc=%s, mcp=%s)",
         settings.environment,
         "configured" if settings.llm_configured else "not configured",
         "configured" if settings.tbc_configured else "not configured",
@@ -35,7 +35,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="FAMILY AI — Georgian family shopping agent",
+    title="GFM — Georgian family shopping agent",
     version="1.0.0",
     description=(
         "Hackathon MVP. Sandbox/demo only: no real money moves, no real card data, "
