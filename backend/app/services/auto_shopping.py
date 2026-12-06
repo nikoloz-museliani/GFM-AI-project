@@ -55,6 +55,10 @@ def tick(db, family_id=None):
             policy = get_policy(db, rule.family_id)
             if not policy.auto_execute:
                 continue
+            if settings.flitt_enabled:
+                from ..payments.flitt import card_ready
+                if not card_ready(rule.family_id):
+                    continue
             state = budget_state(db, rule.family_id)
             cap = min(D(rule.max_total), D(policy.autonomous_limit), D(state["week_remaining"]), D(state["month_remaining"]))
             p = db.get(Product, rule.product_id)
@@ -87,7 +91,7 @@ def tick(db, family_id=None):
                 run.status = "blocked"
                 db.commit()
                 continue
-            approval = fw["requires_approval"] or p.category in ("pharmacy", "baby") or settings.flitt_enabled
+            approval = fw["requires_approval"] or p.category in ("pharmacy", "baby")
             basket = save_basket(db, family_id=rule.family_id, plan=plan, run_id=run.id)
             order = build_order(db, family_id=rule.family_id, user_id=rule.owner_id, basket=basket,
                       run_id=run.id, explanation="ოჯახის ავტომატური შევსება", requires_approval=approval,
