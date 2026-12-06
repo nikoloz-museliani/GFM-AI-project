@@ -1153,3 +1153,39 @@ def check_auto_rules(identity: Identity = Depends(get_identity), db: Session = D
     if not identity.is_owner:
         raise HTTPException(403, "Owner only")
     return {"orders": auto_shopping.tick(db, identity.family_id)}
+
+
+# Public test merchant only. Owner explicitly authorizes recurring demo payments.
+from ..payments import flitt
+from ..payments.base import PaymentError
+
+def _flitt_owner(identity):
+    if not identity.is_owner or not settings.demo_mode or settings.environment != "local":
+        raise HTTPException(403, "Local demo family owner only")
+
+@router.get("/family/flitt-card")
+def flitt_card(identity: Identity = Depends(get_identity)):
+    _flitt_owner(identity)
+    return flitt.card_state(identity.family_id)
+
+@router.post("/family/flitt-card/connect")
+def flitt_connect(identity: Identity = Depends(get_identity)):
+    _flitt_owner(identity)
+    try:
+        return flitt.connect_card(identity.family_id, identity.user.id)
+    except Exception:
+        raise HTTPException(409, "Flitt სატესტო ბარათის დაკავშირება ვერ მოხერხდა.")
+
+@router.post("/family/flitt-card/confirm")
+def flitt_confirm(identity: Identity = Depends(get_identity)):
+    _flitt_owner(identity)
+    try:
+        return flitt.confirm_card(identity.family_id, identity.user.id)
+    except Exception:
+        raise HTTPException(409, "Flitt ვერიფიკაციის სტატუსი ვერ შემოწმდა.")
+
+@router.delete("/family/flitt-card")
+def flitt_disconnect(identity: Identity = Depends(get_identity)):
+    _flitt_owner(identity)
+    flitt.disconnect_card(identity.family_id)
+    return flitt.card_state(identity.family_id)
