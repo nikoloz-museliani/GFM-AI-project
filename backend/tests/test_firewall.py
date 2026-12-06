@@ -74,6 +74,8 @@ def test_agent_can_never_initiate_payment(client):
 def test_unverified_merchant_is_blocked(client):
     db = SessionLocal()
     try:
+        db.get(Merchant, "mer_unverified").verification_status = "pending"
+        db.flush()
         items = [_line(db, "mer_unverified", "prd_001")]
         result = _evaluate(db, items)
         assert result["allowed"] is False
