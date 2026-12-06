@@ -336,7 +336,21 @@ export default function AssistantPage() {
         </Card>
       </div>
 
-      {steps.filter(s => s.key === "financial" && Number(s.data?.shortfall || 0) > 0).map(s => <Card key={s.key}><CardHeader title="TBC · დახმარების ვარიანტები" subtitle="მხოლოდ დემო" /><div className="space-y-2 p-4 text-sm"><p>{s.detail_ka}</p>{Array.isArray(s.data?.options) && (s.data.options as {id:string;title_ka:string;detail_ka:string;amount:number|null}[]).map(o => <div key={o.id} className="rounded-lg border p-3"><strong>{o.title_ka}{o.amount !== null ? " · " + money(o.amount) : ""}</strong><p>{o.detail_ka}</p></div>)}<details className="rounded-lg border border-sky-200 bg-sky-50 p-3"><summary className="cursor-pointer font-semibold text-sky-900">TBC დაფინანსების მოთხოვნის მაგალითი</summary><p className="mt-2">დანაკლისი: {money(Number(s.data?.cash_gap || 0))}. რეალური განაცხადი არ იგზავნება. ბანკის პირობები და შესაბამისობა დაუდასტურებელია.</p></details><p className="text-xs text-slate-500">თანხა არ გადარიცხულა. ბიუჯეტი უცვლელია.</p></div></Card>)}
+      {steps.filter(s => s.key === "financial" && Number(s.data?.shortfall || 0) > 0).map(s => <Card key={s.key}>
+        <div className="p-5 space-y-3">
+          <h2 className="font-semibold text-basil">თანხა არასაკმარისია</h2>
+          <p className="text-sm">დანაკლისი: <strong>{money(Number(s.data?.shortfall || 0))}</strong></p>
+          <details className="rounded-xl border border-brand-100 bg-brand-50 p-4">
+            <summary className="cursor-pointer font-semibold text-basil">TBC ბანკი — დახმარების ვარიანტები</summary>
+            <div className="mt-4 space-y-3 text-sm">
+              <details className="rounded-lg bg-white p-3"><summary className="cursor-pointer font-medium">მეგობრისგან თანხის მოთხოვნა</summary><p className="mt-2">მოითხოვეთ დანაკლისის დაფარვა. მოთხოვნა ავტომატურად არ იგზავნება.</p><button type="button" className="btn-secondary mt-2" onClick={async()=>{try{await navigator.clipboard.writeText("შეგიძლია დამეხმარო "+money(Number(s.data?.shortfall || 0))+"-ით ოჯახის შესყიდვისთვის?");notify({kind:"success",text:"მოთხოვნის ტექსტი დაკოპირდა."});}catch{notify({kind:"error",text:"კოპირება ვერ შესრულდა."});}}}>ტექსტის კოპირება</button></details>
+              <details className="rounded-lg bg-white p-3"><summary className="cursor-pointer font-medium">სესხის განხილვა</summary><p className="mt-2">საჭირო თანხა: {money(Number(s.data?.shortfall || 0))}. პირობებს, პროცენტსა და დასაშვებობას ბანკი განსაზღვრავს. რეალური განაცხადი არ იგზავნება.</p></details>
+              <details className="rounded-lg bg-white p-3"><summary className="cursor-pointer font-medium">თანხის განაწილება</summary><p className="mt-2">ორ ადამიანზე: {money(Math.floor(Number(s.data?.shortfall || 0)*100/2)/100)} + {money(Math.ceil(Number(s.data?.shortfall || 0)*100/2)/100)}. ეს მხოლოდ თანაბარი გაყოფის მაგალითია, არა საბანკო განვადება.</p></details>
+            </div>
+          </details>
+          <p className="text-xs text-slate-600">დემო კონცეფცია. დაფინანსება არ გააქტიურებულა; ბიუჯეტი არ შეცვლილა. დამატებითი თანხის მიღების შემდეგ ხელახლა დაგეგმეთ კალათა.</p>
+        </div>
+      </Card>)}
 
       {loadingOrder ? <p className="text-xs text-slate-500">შეკვეთა იტვირთება…</p> : null}
 
