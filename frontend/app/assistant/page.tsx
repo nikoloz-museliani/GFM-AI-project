@@ -40,6 +40,7 @@ const STEP_ICONS: Record<string, React.ElementType> = {
   optimize: Sparkles,
   security_check: ShieldCheck,
   recovery: TriangleAlert,
+  financial: Wallet,
   approval: Lock,
   payment: Wallet,
   verification: PackageCheck,
@@ -55,6 +56,8 @@ function stepTone(status: string) {
   return "bg-slate-50 text-slate-600 border-slate-200";
 }
 
+const SHORT_TITLES: Record<string, string> = {understanding: "მოთხოვნის გაგება", history: "ოჯახის საჭიროებები", search: "პროდუქტების მოძიება", compare: "ფასების შედარება", optimize: "კალათის შედგენა", security_check: "უსაფრთხოება", approval: "დადასტურება", payment: "გადახდა", verification: "გადამოწმება", done: "შედეგი", financial: "თანხის დანაკლისი"};
+const SHORT_DONE: Record<string, string> = {history: "შესყიდვების ისტორია გათვალისწინებულია.", search: "ხელმისაწვდომი შეთავაზებები მოძიებულია.", compare: "ფასები და მიწოდება შედარებულია.", security_check: "უსაფრთხოების შემოწმება დასრულდა.", verification: "გადახდის სტატუსი შემოწმებულია."};
 function StepRow({ step }: { step: RunStep }) {
   const [open, setOpen] = useState(false);
   const Icon = STEP_ICONS[step.key] || ClipboardCheck;
@@ -66,12 +69,13 @@ function StepRow({ step }: { step: RunStep }) {
       </span>
       <div className="pb-5">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm font-semibold text-slate-800">{step.title_ka}</p>
+          <p className="text-sm font-semibold text-slate-800">{SHORT_TITLES[step.key] || step.title_ka}</p>
           <StatusBadge status={step.status} />
         </div>
-        <p className="mt-1 text-xs leading-5 text-slate-600">{step.detail_ka}</p>
+        <p className="mt-1 text-sm leading-5 text-slate-600">{step.status === "done" && step.key === "optimize" && step.data?.total != null ? "კალათის ჯამი: " + money(Number(step.data.total)) : step.status === "done" && SHORT_DONE[step.key] ? SHORT_DONE[step.key] : step.detail_ka}</p>
+        {step.status === "done" && (SHORT_DONE[step.key] || step.key === "optimize") ? <details className="mt-1 text-xs text-slate-500"><summary className="cursor-pointer">დეტალები</summary><p>{step.detail_ka}</p></details> : null}
         {checks.length ? (
-          <button type="button" onClick={() => setOpen(!open)} className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-brand-600 hover:underline">
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-brand-600 hover:underline">
             <ChevronDown className={clsx("h-3 w-3 transition-transform", open && "rotate-180")} />
             {open ? "შემოწმებების დამალვა" : `${checks.length} შემოწმების ნახვა`}
           </button>
@@ -277,15 +281,15 @@ export default function AssistantPage() {
               placeholder="მაგ: იყიდე რძე, პური და კვერცხი 30 ლარამდე…"
             />
             <p className="text-xs text-slate-500">Enter — გაგზავნა · Shift + Enter — ახალი ხაზი</p>
-            <div className="flex flex-wrap gap-1.5">
+            <details className="text-xs text-slate-600"><summary className="cursor-pointer">მოთხოვნის მაგალითები</summary><div className="mt-2 flex flex-wrap gap-1.5">
               {EXAMPLES.map((ex) => (
                 <button key={ex} type="button" onClick={() => setMessage(ex)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs text-left text-slate-600 hover:border-brand-300 hover:bg-brand-50">
                   {ex}
                 </button>
               ))}
-            </div>
-            <label className="block text-xs text-slate-600">ხელმისაწვდომი თანხა · TBC დემო (არასავალდებულო)
-              <input aria-label="ხელმისაწვდომი თანხა" type="number" min="0" max="100000" step="0.01" value={demoCash} disabled={running} onChange={e => setDemoCash(e.target.value)} placeholder="ოჯახის დარჩენილი ბიუჯეტი" className="input mt-1" />
+            </div></details>
+            <label className="block text-xs text-slate-600">ხელმისაწვდომი თანხა (დემო, სურვილისამებრ)
+              <input aria-label="ხელმისაწვდომი თანხა" type="number" min="0" max="100000" step="0.01" value={demoCash} disabled={running} onChange={e => setDemoCash(e.target.value)} placeholder="მაგ. 50 ₾" className="input mt-1" />
             </label>
             <button type="button" onClick={() => runAgent(message)} disabled={running || !message.trim()} className="btn-primary w-full">
               {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
@@ -309,10 +313,10 @@ export default function AssistantPage() {
         <Card className="lg:col-span-3">
           <CardHeader
             title="შესყიდვის მიმდინარეობა"
-            subtitle={run ? `გაშვება ${run.id} · ${run.planner}` : "ჯერ არ გაშვებულა"}
+            subtitle={running ? "მიმდინარეობს…" : run ? undefined : "დაწერეთ მოთხოვნა დასაწყებად"}
             right={run ? <StatusBadge status={run.status} /> : <Badge tone="slate">მოლოდინი</Badge>}
           />
-          <div className="p-4">
+          <div className="p-4" aria-live="polite">
             {steps.length ? (
               <ol className="relative border-l border-slate-200 pl-1">
                 {steps.map((s) => (
@@ -332,7 +336,7 @@ export default function AssistantPage() {
         </Card>
       </div>
 
-      {steps.filter(s => s.key === "financial").map(s => <Card key={s.key}><CardHeader title="TBC · ფინანსური დახმარება" subtitle="სადემონსტრაციო კონცეფცია — ბანკთან კავშირი არ არის" /><div className="space-y-2 p-4 text-sm"><p>{s.detail_ka}</p>{Array.isArray(s.data?.options) && (s.data.options as {id:string;title_ka:string;detail_ka:string;amount:number|null}[]).map(o => <div key={o.id} className="rounded-lg border p-3"><strong>{o.title_ka}{o.amount !== null ? " · " + money(o.amount) : ""}</strong><p>{o.detail_ka}</p></div>)}<p className="text-xs text-slate-500">დაფინანსება არ გააქტიურებულა. ბიუჯეტი უცვლელია; ნებისმიერი დახმარება ცალკე დასტურს საჭიროებს.</p></div></Card>)}
+      {steps.filter(s => s.key === "financial" && Number(s.data?.cash_gap || 0) > 0).map(s => <Card key={s.key}><CardHeader title="TBC · დახმარების ვარიანტები" subtitle="მხოლოდ დემო" /><div className="space-y-2 p-4 text-sm"><p>{s.detail_ka}</p>{Array.isArray(s.data?.options) && (s.data.options as {id:string;title_ka:string;detail_ka:string;amount:number|null}[]).map(o => <div key={o.id} className="rounded-lg border p-3"><strong>{o.title_ka}{o.amount !== null ? " · " + money(o.amount) : ""}</strong><p>{o.detail_ka}</p></div>)}<details className="rounded-lg border border-sky-200 bg-sky-50 p-3"><summary className="cursor-pointer font-semibold text-sky-900">TBC დაფინანსების მოთხოვნის მაგალითი</summary><p className="mt-2">დანაკლისი: {money(Number(s.data?.cash_gap || 0))}. რეალური განაცხადი არ იგზავნება. ბანკის პირობები და შესაბამისობა დაუდასტურებელია.</p></details><p className="text-xs text-slate-500">თანხა არ გადარიცხულა. ბიუჯეტი უცვლელია.</p></div></Card>)}
 
       {loadingOrder ? <p className="text-xs text-slate-500">შეკვეთა იტვირთება…</p> : null}
 
@@ -372,13 +376,12 @@ export default function AssistantPage() {
           <div className="space-y-5">
             {order ? (
               <Card>
-                <CardHeader title="შეკვეთის სტატუსი" subtitle={order.id} right={<StatusBadge status={order.status} />} />
+                <CardHeader title="შეკვეთის სტატუსი" right={<StatusBadge status={order.status} />} />
                 <div className="p-4">
                   <KeyValue
                     rows={[
                       ["ჯამი", money(order.total)],
-                      ["რეჟიმი", order.approval_status],
-                      ["აღდგენები", String(order.recovery_count ?? 0)],
+
                     ]}
                   />
                   <div className="mt-3">
