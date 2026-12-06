@@ -142,6 +142,7 @@ export function ApprovalBox({
       </div>
 
       {execution?.redirect_url ? <a className="btn-primary mt-3" href={execution.redirect_url} target="_blank" rel="noopener noreferrer">Flitt — სატესტო გადახდა</a> : null}
+      {execution?.error === "card_not_connected" ? <a href="/family" className="btn-primary mt-3">სატესტო ბარათის დაკავშირება</a> : null}
       {execution ? (
         <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
           <div className="flex flex-wrap items-center gap-2 text-xs">
