@@ -136,6 +136,21 @@ PRODUCTS: list[tuple] = [
     ("ამოქსიცილინი 500მგ", "Amoxicillin 500mg", "pharmacy", "ლოკალური", "ცალი", "20 ტაბლ.", 12.90, False, True, False),
     ("ომეპრაზოლი 20მგ", "Omeprazole 20mg", "pharmacy", "ლოკალური", "ცალი", "14 ტაბლ.", 9.80, False, True, False),
     ("COVID ტესტი", "COVID Test", "pharmacy", "ლოკალური", "ცალი", "1 ცალი", 15.90, True, False, False),
+    ("სნიკერსი", "Snickers", "pantry", "Mars", "ცალი", "50 გ", 2.1, False, False, False),
+    ("ბაუნტი", "Bounty", "pantry", "Mars", "ცალი", "57 გ", 2.2, False, False, False),
+    ("ტვიქსი", "Twix", "pantry", "Mars", "ცალი", "50 გ", 2.1, False, False, False),
+    ("ორცხობილა", "Biscuits", "pantry", "Demo", "ცალი", "200 გ", 2.5, False, False, False),
+    ("შოკოლადი", "Chocolate", "pantry", "Demo", "ცალი", "100 გ", 3.2, False, False, False),
+    ("კარტოფილი დიდი შეფუთვა", "Potatoes bulk", "produce", "Demo", "შეკვრა", "5 კგ", 8.5, False, False, False),
+    ("ბრინჯი დიდი შეფუთვა", "Rice bulk", "pantry", "Demo", "შეკვრა", "2 კგ", 7.5, False, False, False),
+    ("ტუალეტის ქაღალდი დიდი შეკვრა", "Toilet paper bulk", "household", "Demo", "შეკვრა", "30 რულონი", 19.5, False, False, False),
+    ("კვერცხი დიდი შეკვრა", "Eggs bulk", "eggs", "Demo", "შეკვრა", "20 ცალი", 11.5, False, False, False),
+    ("რძე", "Milk", "dairy", "Demo", "ცალი", "1 ლ", 2.7, False, False, False),
+    ("პომიდორი ეკონომ", "Tomatoes economy", "produce", "Demo", "კგ", "1 კგ", 3.1, False, False, False),
+    ("წიწიბურა ეკონომ", "Buckwheat economy", "pantry", "Demo", "კგ", "1 კგ", 3.9, False, False, False),
+    ("ხახვი ეკონომ", "Onions economy", "produce", "Demo", "კგ", "1 კგ", 1.4, False, False, False),
+    ("ხილის პიურე", "Fruit puree", "pantry", "Demo", "ცალი", "100 გ", 1.7, False, False, False),
+    ("მიუსლის ბარი", "Muesli bar", "pantry", "Demo", "ცალი", "40 გ", 1.5, False, False, False),
 ]
 
 GROCERY_CATEGORIES = [
@@ -242,6 +257,18 @@ def _price(base: Decimal, product_index: int, merchant_index: int) -> Decimal:
     drift = Decimal(((product_index * 7 + merchant_index * 11) % 7) - 3) / Decimal("200")  # +-1.5%
     return (base * multiplier * (Decimal("1") + drift)).quantize(Decimal("0.01"))
 
+
+for mid, name, cats, fee, threshold, multiplier in [
+    ("mer_fresh_demo", "Fresh Basket — დემო", ["produce", "eggs", "dairy"], "2.90", "45", "0.91"),
+    ("mer_value_demo", "Value Market — დემო", ["pantry", "household", "bakery", "beverages", "dairy", "eggs"], "3.00", "60", "0.92"),
+    ("mer_daily_demo", "Daily Shop — დემო", GROCERY_CATEGORIES, "4.00", "65", "0.97"),
+]:
+    MERCHANTS.append({"id": mid, "name": name, "legal_name": name,
+        "verification_status": "verified", "is_demo": True, "categories": cats,
+        "delivery_fee": Decimal(fee), "free_delivery_threshold": Decimal(threshold),
+        "delivery_eta_minutes": 60, "price_source": "Synthetic demo catalog",
+        "price_source_date": "2026-12-06", "catalog_note_ka": "გამოგონილი მაღაზია და სატესტო ფასები."})
+    MULTIPLIERS[mid] = Decimal(multiplier)
 
 MERCHANT_IDS = [m["id"] for m in MERCHANTS]
 
@@ -390,6 +417,8 @@ def seed_all(db: Session) -> None:
                 continue
             base = Decimal(str(PRODUCTS[i - 1][6]))
             price = _price(base, i, mi)
+            if mid.endswith("_demo") and (i + mi) % 7 == 0:
+                continue
             stock = 10 + (i * 7 + mi * 5) % 30
             db.add(
                 MerchantProduct(
