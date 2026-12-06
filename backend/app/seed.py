@@ -259,6 +259,8 @@ def _price(base: Decimal, product_index: int, merchant_index: int) -> Decimal:
 
 
 for mid, name, cats, fee, threshold, multiplier in [
+    ("mer_pharmacy_value_demo", "Health Market — დემო აფთიაქი", ["pharmacy"], "2.00", "35", "0.90"),
+    ("mer_pharmacy_care_demo", "Care Pharmacy — დემო აფთიაქი", ["pharmacy"], "3.00", "45", "0.96"),
     ("mer_fresh_demo", "Fresh Basket — დემო", ["produce", "eggs", "dairy"], "2.90", "45", "0.91"),
     ("mer_value_demo", "Value Market — დემო", ["pantry", "household", "bakery", "beverages", "dairy", "eggs"], "3.00", "60", "0.92"),
     ("mer_daily_demo", "Daily Shop — დემო", GROCERY_CATEGORIES, "4.00", "65", "0.97"),
@@ -316,7 +318,7 @@ def seed_all(db: Session) -> None:
         autonomous_limit=Decimal("100.00"),
         allowed_categories=allowed,
         category_limits={"pharmacy": 30.0, "alcohol": 0.0, "household": 200.0, "baby": 120.0},
-        trust_merchant_ids=["mer_fresco", "mer_market24", "mer_pharmacy"],
+        trust_merchant_ids=["mer_fresco", "mer_market24", "mer_pharmacy", "mer_pharmacy_value_demo", "mer_pharmacy_care_demo"],
         substitution_rules={
             "allow_same_category": True,
             "allow_brand_change": True,
@@ -411,9 +413,7 @@ def seed_all(db: Session) -> None:
         for i, product in enumerate(products, start=1):
             if product.category not in merchant["categories"]:
                 continue
-            if product.category == "pharmacy" and mid != "mer_pharmacy":
-                continue
-            if mid == "mer_pharmacy" and product.category != "pharmacy":
+            if product.category == "pharmacy" and product.prescription_only:
                 continue
             base = Decimal(str(PRODUCTS[i - 1][6]))
             price = _price(base, i, mi)
